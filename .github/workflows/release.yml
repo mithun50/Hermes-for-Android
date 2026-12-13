@@ -78,8 +78,12 @@ jobs:
           done
           [ -f out/hermes-android-$VERSION-universal.apk ] || { echo "::error::universal APK missing"; exit 1; }
           cp app/build/outputs/bundle/release/app-release.aab "out/hermes-android-$VERSION.aab"
-          jarsigner -verify -strict "out/hermes-android-$VERSION.aab" > /dev/null
           cert=$("$apksigner" verify --print-certs "out/hermes-android-$VERSION-universal.apk" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          # AAB: jar-signed. (No -strict: Android keys are self-signed, which -strict reports as an
+          # unvalidated chain.) It must verify and carry the same certificate as the APKs.
+          jarsigner -verify "out/hermes-android-$VERSION.aab" | grep -q "jar verified."
+          aab_cert=$(keytool -printcert -jarfile "out/hermes-android-$VERSION.aab" | grep -m1 'SHA256:' | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          [ "$aab_cert" = "$cert" ] || { echo "::error::AAB certificate $aab_cert differs from APK certificate $cert"; exit 1; }
           echo "CERT_SHA256=$cert" >> "$GITHUB_ENV"
           (cd out && sha256sum * > SHA256SUMS)
           ls -la out
