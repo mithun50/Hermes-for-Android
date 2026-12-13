@@ -43,11 +43,25 @@ sealed interface Route : NavKey {
 }
 
 @Composable
-fun HermesNav(app: HermesApp, shared: String? = null, onShareConsumed: () -> Unit = {}) {
+fun HermesNav(
+    app: HermesApp,
+    shared: String? = null,
+    onShareConsumed: () -> Unit = {},
+    openSession: String? = null,
+    onOpenConsumed: () -> Unit = {},
+) {
     val start: Route = if (app.runtime.bootstrapper.isInstalled()) Route.Home else Route.Setup
     val backStack = remember { mutableStateListOf<NavKey>(start) }
     fun go(r: Route) = backStack.add(r)
     fun back() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+
+    // Notification tap opens that chat (unless it's already on top).
+    androidx.compose.runtime.LaunchedEffect(openSession) {
+        if (openSession != null) {
+            if ((backStack.lastOrNull() as? Route.Chat)?.sessionId != openSession) backStack.add(Route.Chat(openSession))
+            onOpenConsumed()
+        }
+    }
 
     // Shared text opens a fresh chat with it pre-filled (Hermes must be installed).
     androidx.compose.runtime.LaunchedEffect(shared) {

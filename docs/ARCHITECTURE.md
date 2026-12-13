@@ -64,3 +64,10 @@ Built-in memory is plain files in app storage, edited directly by the app (no AP
 `~/.hermes/memories/USER.md` (about the user), `MEMORY.md` (agent notes), entries joined by
 `"\n§\n"` (Hermes' `ENTRY_DELIMITER`), and `~/.hermes/SOUL.md` (identity; Hermes re-seeds
 the default when the file is missing). New sessions pick up changes.
+
+## Notifications
+`ChatNotifier` (app process) watches gateway events for the sessions this client has open and,
+only while no activity is visible, posts "Hermes replied" (tap → `MainActivity` with
+`open_session`) and approval requests whose actions go to `ApprovalReceiver` →
+`approval.respond`. `approval.settled`/`cancelled` clear them. Channels: `replies`,
+`approvals` (high importance), plus `runtime` (foreground service) and `agent` (phone tools).

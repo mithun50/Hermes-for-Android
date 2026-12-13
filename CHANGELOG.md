@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Background notifications: "Hermes replied" (tap opens that chat) and approval requests
+  with Allow once / Deny actions, shown only while the app isn't visible; cleared when settled.
 - Share to Hermes: "Ask Hermes" in Android's share sheet opens a new chat pre-filled
   with the shared text/link (works while the app is running, singleTask + onNewIntent).
 - Read aloud: 🔊 under each finished reply, on-device TTS with markdown stripped.
@@ -33,6 +35,8 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Approval answered from the notification shade (Deny) while the app was in the background;
+  the reply arrived as a notification and opened the right chat.
 - Shared link → new chat → Hermes extracted and summarised the page; reply read aloud.
 - Voice: phone spoke a sentence via the `speak` tool, the mic transcribed it into the
   input, and Hermes answered it.

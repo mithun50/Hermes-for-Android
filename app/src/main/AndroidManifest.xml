@@ -35,5 +35,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <receiver android:name=".notify.ApprovalReceiver" android:exported="false" />
     </application>
 </manifest>

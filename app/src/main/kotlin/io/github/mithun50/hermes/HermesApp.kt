@@ -14,8 +14,12 @@ import java.io.File
 import java.net.URLEncoder
 
 class HermesApp : Application() {
+    lateinit var notifier: io.github.mithun50.hermes.notify.ChatNotifier
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        notifier = io.github.mithun50.hermes.notify.ChatNotifier(this, gateway, appScope)
         val phone = io.github.mithun50.hermes.phone.PhoneToolsHost.get(this)
         // Phone tools come up before the gateway so Hermes discovers them at boot.
         runtime.preStart = HermesRuntime.PreStartHook(
