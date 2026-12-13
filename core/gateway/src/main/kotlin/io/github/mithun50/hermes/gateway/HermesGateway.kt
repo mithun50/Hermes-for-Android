@@ -365,7 +365,23 @@ class HermesGateway(
     // ------------------------------------------------------------------ REST (dashboard routes)
 
     /** Authenticated call to a dashboard REST route on the gateway listener. */
-    suspend fun rest(method: String, path: String, body: JsonObject? = null, timeoutMs: Int = 60_000): kotlinx.serialization.json.JsonElement =
+    /**
+     * REST call that rides out Hermes starting up: a 503 `gateway_not_ready` or a refused
+     * connection means the request was never handled, so it's safe to retry (any method).
+     */
+    suspend fun rest(method: String, path: String, body: JsonObject? = null, timeoutMs: Int = 60_000): kotlinx.serialization.json.JsonElement {
+        val deadline = System.currentTimeMillis() + STARTUP_WAIT_MS
+        while (true) {
+            try {
+                return restOnce(method, path, body, timeoutMs)
+            } catch (e: Exception) {
+                if (!isStartingUp(e) || System.currentTimeMillis() > deadline) throw e
+                kotlinx.coroutines.delay(2_000)
+            }
+        }
+    }
+
+    private suspend fun restOnce(method: String, path: String, body: JsonObject?, timeoutMs: Int): kotlinx.serialization.json.JsonElement =
         withContext(Dispatchers.IO) {
             val ep = endpoint() ?: throw IllegalStateException("gateway not available")
             val base = ep.restBase ?: throw IllegalStateException("REST not available for this server")
@@ -399,6 +415,30 @@ class HermesGateway(
 
     suspend fun setSkillEnabled(name: String, enabled: Boolean) {
         rest("PUT", "/api/skills/toggle", buildJsonObject { put("name", name); put("enabled", enabled) })
+    }
+
+    // ------------------------------------------------------------------ pairing (REST)
+
+    /** People who messaged a bot and are waiting for approval, and those already allowed. */
+    suspend fun pairing(): Pairing {
+        val r = rest("GET", "/api/pairing") as? JsonObject ?: JsonObject(emptyMap())
+        fun people(key: String) = r.arr(key)?.mapNotNull { (it as? JsonObject)?.let { o ->
+            PairedUser(
+                platform = o.str("platform").orEmpty(),
+                userId = o.str("user_id") ?: o.long("user_id")?.toString() ?: return@let null,
+                name = o.str("user_name") ?: o.str("username"),
+                requestId = o.str("request_id"),
+            )
+        } }.orEmpty()
+        return Pairing(people("pending"), people("approved"))
+    }
+
+    suspend fun approvePairing(platform: String, requestId: String) {
+        rest("POST", "/api/pairing/approve", buildJsonObject { put("platform", platform); put("request_id", requestId) })
+    }
+
+    suspend fun revokePairing(platform: String, userId: String) {
+        rest("POST", "/api/pairing/revoke", buildJsonObject { put("platform", platform); put("user_id", userId) })
     }
 
     // ------------------------------------------------------------------ toolsets (REST)
@@ -721,3 +761,15 @@ data class Usage30(
 )
 
 data class Toolset(val name: String, val label: String, val description: String, val enabled: Boolean, val configured: Boolean, val tools: List<String>)
+
+data class PairedUser(val platform: String, val userId: String, val name: String?, val requestId: String?)
+data class Pairing(val pending: List<PairedUser>, val approved: List<PairedUser>)
+
+private const val STARTUP_WAIT_MS = 90_000L
+
+/** True for errors that only mean "Hermes hasn't finished starting" (request not processed). */
+internal fun isStartingUp(e: Exception): Boolean = when (e) {
+    is GatewayHttpException -> e.code == 503 && e.body.contains("not_ready")
+    is java.net.ConnectException -> true
+    else -> false
+}

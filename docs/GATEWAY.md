@@ -79,3 +79,12 @@ url, advanced}]}]}`. `PUT /api/messaging/platforms/{id} {enabled, env:{K:V}, cle
 total_reasoning,total_estimated_cost,total_actual_cost,total_sessions,total_api_calls},
 daily:[{day,input_tokens,output_tokens,sessions,…}], by_model:[…], by_task:[…], tools:[{tool,count}]}`.
 Only days with activity appear in `daily`; the app fills the gaps.
+
+## Pairing (REST)
+`GET /api/pairing` → `{pending:[{platform, request_id, user_id, user_name, age_minutes}], approved:[…]}`.
+`POST /api/pairing/approve {platform, request_id}` (or `code`), `POST /api/pairing/revoke {platform, user_id}`.
+A bot with no `*_ALLOWED_USERS` answers strangers with a pairing code and waits for approval.
+
+## Startup
+While starting, REST returns `503 {"error":"gateway_not_ready"}`; the client retries those
+(and refused connections) for up to 90 s.

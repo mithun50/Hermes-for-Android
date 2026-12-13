@@ -60,6 +60,15 @@ fun MessagingScreen(app: HermesApp, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<MessagingPlatform?>(null) }
+    var pairing by remember { mutableStateOf<io.github.mithun50.hermes.gateway.Pairing?>(null) }
+    val scope = rememberCoroutineScope()
+    // Poll while open, so someone messaging the bot shows up here within seconds.
+    LaunchedEffect(reload, editing) {
+        while (editing == null) {
+            runCatching { app.gateway.pairing() }.onSuccess { pairing = it }
+            kotlinx.coroutines.delay(4_000)
+        }
+    }
     LaunchedEffect(reload) {
         runCatching { app.gateway.messagingPlatforms() }
             .onSuccess { platforms = it.filterNot(MessagingPlatform::internal); error = null }
@@ -100,6 +109,45 @@ fun MessagingScreen(app: HermesApp, onBack: () -> Unit) {
                     modifier = Modifier.padding(16.dp),
                 )
             }
+            val pr = pairing
+            if (pr != null && pr.pending.isNotEmpty()) {
+                item { SectionTitle("Waiting for your approval") }
+                items(pr.pending, key = { "p-" + it.platform + it.userId }) { u ->
+                    ListItem(
+                        headlineContent = { Text(u.name ?: u.userId) },
+                        supportingContent = { Text("${platformName(u.platform, list)} · id ${u.userId} · wants to talk to Hermes") },
+                        trailingContent = {
+                            Button(onClick = {
+                                val rid = u.requestId ?: return@Button
+                                scope.launch {
+                                    runCatching { app.gateway.approvePairing(u.platform, rid) }
+                                        .onFailure { error = "Approve failed: ${it.message}" }
+                                    pairing = runCatching { app.gateway.pairing() }.getOrNull() ?: pairing
+                                }
+                            }) { Text("Approve") }
+                        },
+                    )
+                }
+            }
+            if (pr != null && pr.approved.isNotEmpty()) {
+                item { SectionTitle("Allowed people") }
+                items(pr.approved, key = { "a-" + it.platform + it.userId }) { u ->
+                    ListItem(
+                        headlineContent = { Text(u.name ?: u.userId) },
+                        supportingContent = { Text("${platformName(u.platform, list)} · id ${u.userId}") },
+                        trailingContent = {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    runCatching { app.gateway.revokePairing(u.platform, u.userId) }
+                                        .onFailure { error = "Remove failed: ${it.message}" }
+                                    pairing = runCatching { app.gateway.pairing() }.getOrNull() ?: pairing
+                                }
+                            }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                        },
+                    )
+                }
+            }
+            if (pr != null && (pr.pending.isNotEmpty() || pr.approved.isNotEmpty())) item { SectionTitle("Apps") }
             items(sorted, key = { it.id }) { p ->
                 val (label, color) = stateLabel(p)
                 ListItem(
@@ -113,6 +161,14 @@ fun MessagingScreen(app: HermesApp, onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun SectionTitle(t: String) = Text(
+    t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+)
+
+private fun platformName(id: String, list: List<MessagingPlatform>) = list.firstOrNull { it.id == id }?.name ?: id.replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun stateLabel(p: MessagingPlatform) = when {

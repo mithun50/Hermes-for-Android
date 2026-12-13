@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Messaging pairing: people who DM a bot appear under "Waiting for your approval" with
+  one-tap Approve (no codes or terminal); "Allowed people" with Remove. Polls while open.
 - Agent → Tools tab: switch Hermes toolsets (web, browser, terminal, files, code execution,
   vision, image/video generation…) on/off; applies to new chats.
 - Usage & cost (Settings): tokens, cost, chats, model calls for 7/30/90 days; tokens-per-day
@@ -63,6 +65,9 @@
 - Switched a chat to google/gemma-4-31b-it:free; the next message went to Gemma (the free
   tier rate-limited it, reported cleanly).
 - Tools: Code Execution off → Hermes config showed disabled → on again (restored).
+- Telegram end to end: bot created with @BotFather, token saved in Messaging → connected
+  live; /start → pairing request → Approve in app → "what is my battery level?" from
+  Telegram answered by Hermes on the phone via the phone tools ("100%, charging").
 - Messaging: enabled Webhooks from the app → hot-reloaded to "connected" without a
   restart; removed → keys deleted from .env.
 - MCP: phone server connected with 11 tools; added public DeepWiki MCP (connected, 7
@@ -85,6 +90,8 @@
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Screens opened right after Hermes (re)started showed `HTTP 503 gateway_not_ready`; REST
+  now waits (up to 90 s) on not-ready / connection refused — safe since nothing was handled.
 - Usage chart drew a single day as one full-width block; now fixed daily slots ending today.
 - Keyboard auto-capitalised ids/URLs (`google/…` became `Google/…`, `mcp.` became `MCP.`):
   id, URL, token and command fields now disable capitalisation and autocorrect.
