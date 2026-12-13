@@ -49,3 +49,9 @@ Legacy `session.*`/`prompt.*` verbs (title, delete, branch, compress, usage) —
 resumed on this socket; ≤25 MiB, ≤10 queued), then `prompt.submit {…, attachments:[{path, mime}]}`.
 History stores the message as `text\n@image:<path>`. A text-only main model needs
 `auxiliary.vision.provider/model` for Hermes to read images.
+
+## Rename / delete
+`session.mutate {session_id, request_id, expected_revision, expected_generation, operation, payload}`
+with `operation:"rename", payload:{title}` or `operation:"delete", payload:{}`. Take
+`revision`/`execution_generation` from `session.resume {session_id, omit_messages:true}` right
+before; the legacy `session.title` / `session.delete` are refused on this socket.

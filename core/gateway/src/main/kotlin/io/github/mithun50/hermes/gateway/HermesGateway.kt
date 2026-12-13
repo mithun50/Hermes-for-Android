@@ -259,6 +259,38 @@ class HermesGateway(
         return snap
     }
 
+    /**
+     * `session.mutate` with fresh revision/generation from a resume (the authority fences on both).
+     * Drops the temporary subscription afterwards unless a chat screen holds it.
+     */
+    suspend fun mutate(sessionId: String, operation: String, payload: JsonObject): JsonObject {
+        val wasSubscribed = sessionId in subscribed
+        val snap = SessionSnapshot.parse(call("session.resume", buildJsonObject {
+            put("session_id", sessionId); put("omit_messages", true)
+        }))
+        try {
+            return call("session.mutate", buildJsonObject {
+                put("session_id", snap.sessionId.ifEmpty { sessionId })
+                put("request_id", UUID.randomUUID().toString())
+                put("expected_revision", snap.revision ?: 0)
+                snap.executionGeneration?.let { put("expected_generation", it) }
+                put("operation", operation)
+                put("payload", payload)
+            })
+        } finally {
+            if (!wasSubscribed) subscribed.remove(sessionId)
+        }
+    }
+
+    suspend fun renameSession(sessionId: String, title: String) {
+        mutate(sessionId, "rename", buildJsonObject { put("title", title) })
+    }
+
+    suspend fun deleteSession(sessionId: String) {
+        mutate(sessionId, "delete", JsonObject(emptyMap()))
+        subscribed.remove(sessionId)
+    }
+
     fun forget(sessionId: String) {
         subscribed.remove(sessionId)
     }

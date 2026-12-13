@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Chats list: instant search; long-press → Rename (old title pre-selected) / Delete
+  (confirmed). Uses `session.mutate` with fresh revision/generation from a resume.
 - Remote servers: save Hermes gateways on a PC/VPS (address + session token, token
   encrypted with an Android Keystore key), Test connection (real WS handshake), switch the
   active server; chats/skills/jobs follow it. Plain http only for LAN/loopback/Tailscale.
@@ -38,6 +40,7 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Chat search filtered 10 chats to 1; rename and delete reflected on the server.
 - Remote profile (loopback): Test connection ✓, switched, chats listed through it, token
   not stored in plaintext; switched back and removed.
 - Approval answered from the notification shade (Deny) while the app was in the background;

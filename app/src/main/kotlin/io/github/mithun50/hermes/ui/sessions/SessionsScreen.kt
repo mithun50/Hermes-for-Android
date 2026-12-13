@@ -1,6 +1,10 @@
 package io.github.mithun50.hermes.ui.sessions
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.focus.focusRequester
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,12 +44,18 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SessionsScreen(app: HermesApp, onOpen: (String) -> Unit, onNew: () -> Unit, onBack: () -> Unit) {
     val conn by app.gateway.state.collectAsStateWithLifecycle()
     var sessions by remember { mutableStateOf<List<SessionSummary>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var menuFor by remember { mutableStateOf<SessionSummary?>(null) }
+    var renaming by remember { mutableStateOf<SessionSummary?>(null) }
+    var deleting by remember { mutableStateOf<SessionSummary?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    suspend fun refresh() { runCatching { app.gateway.listSessions() }.onSuccess { sessions = it } }
 
     var resumed by remember { mutableStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumed++ }
@@ -106,7 +116,21 @@ fun SessionsScreen(app: HermesApp, onOpen: (String) -> Unit, onNew: () -> Unit, 
                     androidx.compose.material3.Button(onClick = onNew) { Text("Start a chat") }
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    items(list, key = { it.id }) { s ->
+                    item {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = { Text("Search chats") },
+                            singleLine = true,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                    val shown = if (query.isBlank()) list else list.filter {
+                        (it.title.orEmpty() + " " + it.preview.orEmpty()).contains(query.trim(), ignoreCase = true)
+                    }
+                    if (shown.isEmpty()) item { Text("No chats match \"$query\".", modifier = Modifier.padding(24.dp)) }
+                    items(shown, key = { it.id }) { s ->
                         ListItem(
                             leadingContent = {
                                 androidx.compose.material3.Surface(
@@ -127,10 +151,75 @@ fun SessionsScreen(app: HermesApp, onOpen: (String) -> Unit, onNew: () -> Unit, 
                                     if (s.running) Text("working…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 }
                             },
-                            modifier = Modifier.clickable { onOpen(s.id) },
+                            modifier = Modifier.combinedClickable(onClick = { onOpen(s.id) }, onLongClick = { menuFor = s }),
                         )
                     }
                 }
+            }
+            menuFor?.let { s ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { menuFor = null },
+                    title = { Text(s.title?.takeIf { it.isNotBlank() } ?: "Chat") },
+                    text = {
+                        Column {
+                            androidx.compose.material3.TextButton(onClick = { menuFor = null; renaming = s }) { Text("Rename") }
+                            androidx.compose.material3.TextButton(onClick = { menuFor = null; deleting = s }) {
+                                Text("Delete", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    },
+                    confirmButton = {},
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { menuFor = null }) { Text("Cancel") } },
+                )
+            }
+            renaming?.let { s ->
+                // Old title pre-selected and focused, so typing replaces it.
+                val old = s.title.orEmpty()
+                var title by remember(s.id) {
+                    mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(old, androidx.compose.ui.text.TextRange(0, old.length)))
+                }
+                val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                LaunchedEffect(s.id) { focus.requestFocus() }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { renaming = null },
+                    title = { Text("Rename chat") },
+                    text = {
+                        androidx.compose.material3.OutlinedTextField(
+                            title, { title = it }, singleLine = true,
+                            modifier = Modifier.focusRequester(focus),
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(enabled = title.text.isNotBlank(), onClick = {
+                            renaming = null
+                            scope.launch {
+                                runCatching { app.gateway.renameSession(s.id, title.text.trim()) }
+                                    .onFailure { error = "Rename failed: ${it.message}" }
+                                refresh()
+                            }
+                        }) { Text("Save") }
+                    },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+                )
+            }
+            deleting?.let { s ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { deleting = null },
+                    title = { Text("Delete this chat?") },
+                    text = { Text("\"${s.title ?: "New chat"}\" and its history will be removed from Hermes.") },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            deleting = null
+                            sessions = sessions?.filterNot { it.id == s.id }
+                            scope.launch {
+                                runCatching { app.gateway.deleteSession(s.id) }
+                                    .onFailure { error = "Delete failed: ${it.message}" }
+                                refresh()
+                            }
+                        }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+                )
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) }
         }
