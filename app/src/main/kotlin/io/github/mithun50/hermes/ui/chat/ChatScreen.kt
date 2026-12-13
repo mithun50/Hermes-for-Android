@@ -83,6 +83,28 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
     val images by vm.images.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var listening by remember { mutableStateOf(false) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+    val voice = remember {
+        VoiceInput(
+            ctx,
+            onPartial = { input = it },
+            onFinal = { input = it },
+            onState = { on, err -> listening = on; voiceError = err },
+        )
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { voice.stop() } }
+    val askMic = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) voice.start() else voiceError = "Microphone permission is needed for voice input." }
+    fun toggleVoice() {
+        when {
+            listening -> { voice.stop(); listening = false }
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED -> voice.start()
+            else -> askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
@@ -186,6 +208,7 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                     placeholder = {
                         Text(
                             when {
+                                listening -> "Listening…"
                                 conn != ConnectionState.Connected -> "Connecting to Hermes…"
                                 state.running -> "Steer the current task…"
                                 else -> "Message Hermes"
@@ -198,6 +221,14 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                 Spacer(Modifier.size(8.dp))
                 if (state.running && input.isBlank() && images.isEmpty()) {
                     FilledIconButton(onClick = vm::stop) { Icon(Icons.Default.Close, "Stop") }
+                } else if ((input.isBlank() && images.isEmpty() || listening) && voice.available) {
+                    FilledIconButton(
+                        onClick = ::toggleVoice,
+                        enabled = state.sessionId != null && conn == ConnectionState.Connected,
+                        colors = if (listening) androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                        ) else androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(),
+                    ) { Icon(MicIcon, if (listening) "Stop listening" else "Speak") }
                 } else {
                     FilledIconButton(
                         enabled = (input.isNotBlank() || images.isNotEmpty()) && state.sessionId != null && conn == ConnectionState.Connected,
@@ -206,6 +237,11 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                 }
             }
         }
+    }
+
+    voiceError?.let {
+        LaunchedEffect(it) { kotlinx.coroutines.delay(3500); voiceError = null }
+        androidx.compose.material3.Snackbar(modifier = Modifier.padding(16.dp)) { Text(it) }
     }
 
     error?.let {

@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Voice input in chat: mic button (when the box is empty) uses Android's on-device
+  SpeechRecognizer with live partial text; asks for the microphone on first use.
 - Photos in chat: Android photo picker, downscaled to 1600 px JPEG, uploaded with
   `image.attach_bytes` and sent with the prompt. Choosing a text-only OpenRouter model now
   also sets a free vision model (`auxiliary.vision.*`) so Hermes can still read images.
@@ -28,6 +30,8 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Voice: phone spoke a sentence via the `speak` tool, the mic transcribed it into the
+  input, and Hermes answered it.
 - Photo of "HERMES 42" read correctly via the auxiliary vision model.
 - Supervisor restarted a killed gateway by itself.
 - Memory added in-app was used by Hermes in a new chat; forgetting it removed the file.
