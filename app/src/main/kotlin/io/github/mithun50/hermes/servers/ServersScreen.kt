@@ -140,7 +140,7 @@ private fun AddServerDialog(app: HermesApp, onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("My PC") })
                 OutlinedTextField(
-                    url, { url = it; ok = false; status = null }, label = { Text("Address") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    url, { url = it; ok = false; status = null }, label = { Text("Address") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput,
                     placeholder = { Text("192.168.1.5:9119 or https://…") },
                     isError = url.isNotBlank() && base == null,
                     supportingText = { if (url.isNotBlank() && base == null) Text("Use https:// for internet addresses.") },

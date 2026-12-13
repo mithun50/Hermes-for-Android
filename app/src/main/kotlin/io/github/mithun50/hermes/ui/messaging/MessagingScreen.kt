@@ -164,6 +164,7 @@ private fun PlatformEditor(app: HermesApp, p: MessagingPlatform, onClose: () -> 
                     singleLine = true,
                     visualTransformation = if (s.secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                     modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput,
                 )
                 s.url?.let { u -> TextButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) }) { Text("Open ${Uri.parse(u).host ?: "link"}") } }
             }

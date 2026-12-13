@@ -145,6 +145,24 @@ class ChatViewModel(private val gateway: HermesGateway, private val sessionId: S
         }
     }
 
+    /** (provider, model) pairs from connected providers, for the in-chat model picker. */
+    suspend fun modelChoices(): List<Pair<String, String>> =
+        runCatching { gateway.modelOptions(_state.value.sessionId) }.getOrDefault(emptyList())
+            .filter { it.authenticated || it.isCurrent }
+            .flatMap { p -> p.models.map { p.slug to it } }
+
+    fun switchModel(provider: String?, model: String) {
+        val sid = _state.value.sessionId ?: return
+        viewModelScope.launch {
+            try {
+                gateway.setSessionModel(sid, model, provider)
+                _state.update { it.copy(model = model, items = it.items + ChatItem.Notice("m-${UUID.randomUUID()}", "Switched this chat to $model", false)) }
+            } catch (e: Exception) {
+                _error.value = "Couldn't switch model: ${describe(e)}"
+            }
+        }
+    }
+
     fun dismissError() {
         _error.value = null
     }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -79,6 +80,7 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
     val error by vm.error.collectAsStateWithLifecycle()
     val conn by app.gateway.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf(prefill.orEmpty()) }
+    var pickModel by remember { mutableStateOf(false) }
     val speaker = remember { Speaker(ctxForTts(app)) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
     val list = rememberLazyListState()
@@ -133,7 +135,11 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                             is ConnectionState.Refused -> "Not authorised (${c.code})"
                             ConnectionState.Idle -> null
                         }
-                        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (sub != null) Text(
+                            sub + if (conn == ConnectionState.Connected && state.sessionId != null) "  ▾" else "",
+                            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable(enabled = conn == ConnectionState.Connected && state.sessionId != null && !state.running) { pickModel = true },
+                        )
                     }
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
@@ -241,6 +247,8 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
         }
     }
 
+    if (pickModel) ModelPicker(vm, current = state.model, onDismiss = { pickModel = false })
+
     voiceError?.let {
         LaunchedEffect(it) { kotlinx.coroutines.delay(3500); voiceError = null }
         androidx.compose.material3.Snackbar(modifier = Modifier.padding(16.dp)) { Text(it) }
@@ -304,7 +312,7 @@ private fun AssistantBubble(item: ChatItem.Assistant, onModelSetup: () -> Unit, 
             item.text.isBlank() && item.streaming -> io.github.mithun50.hermes.ui.components.TypingDots(Modifier.padding(vertical = 8.dp))
             item.text.isNotBlank() -> SelectionContainer { Markdown(item.text.trim()) }
         }
-        if (!item.streaming && item.text.isNotBlank() && !item.text.contains(NO_PROVIDER)) {
+        if (!item.streaming && item.text.isNotBlank() && !item.text.contains(NO_PROVIDER) && item.status != "error") {
             val speaking = speaker.speakingKey == item.key
             Text(
                 if (speaking) "■ Stop" else "🔊 Read aloud",
@@ -493,4 +501,39 @@ class Speaker(context: android.content.Context) {
     }
 
     fun shutdown() = tts.shutdown()
+}
+
+/** Pick a model for this chat: connected providers' models, or type any id. */
+@Composable
+private fun ModelPicker(vm: ChatViewModel, current: String?, onDismiss: () -> Unit) {
+    var choices by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    var query by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { choices = vm.modelChoices() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Model for this chat") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Search or type a model id") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput)
+                val list = choices
+                if (list == null) CircularProgressIndicator() else {
+                    val shown = list.filter { it.second.contains(query, true) }.take(60)
+                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                        if (query.isNotBlank() && shown.none { it.second == query.trim() }) item {
+                            TextButton(onClick = { vm.switchModel(null, query.trim()); onDismiss() }) { Text("Use \"${query.trim()}\"") }
+                        }
+                        items(shown, key = { it.first + "/" + it.second }) { (prov, model) ->
+                            Text(
+                                (if (model == current) "● " else "") + model,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.fillMaxWidth().clickable { vm.switchModel(prov, model); onDismiss() }.padding(vertical = 10.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

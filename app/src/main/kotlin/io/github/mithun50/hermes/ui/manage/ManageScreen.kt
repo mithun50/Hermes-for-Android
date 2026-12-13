@@ -384,7 +384,7 @@ private fun NewMcpDialog(app: HermesApp, onDismiss: () -> Unit, onCreated: () ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(name, { name = it.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
-                    target, { target = it }, label = { Text("URL or command") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    target, { target = it }, label = { Text("URL or command") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput,
                     supportingText = { Text("https://…/mcp, or a command run on Hermes' Linux, e.g. npx -y @scope/server") },
                 )
                 if (isUrl) OutlinedTextField(

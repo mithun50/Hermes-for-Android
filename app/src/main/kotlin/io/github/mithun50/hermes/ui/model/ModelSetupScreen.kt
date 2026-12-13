@@ -183,6 +183,7 @@ private fun PickModel(m: Modifier, s: ModelSetupUi.PickModel, onPick: (ProviderO
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             enabled = !s.applying,
+            keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput,
         )
         s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp)) }
         if (s.applying) {
@@ -212,12 +213,12 @@ private fun CustomEndpoint(m: Modifier, s: ModelSetupUi.Custom, onSave: (String,
     Column(m.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Custom endpoint", style = MaterialTheme.typography.headlineSmall)
         Text("Any OpenAI-compatible server: Ollama, LM Studio, vLLM, a proxy…", style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(url, { url = it }, label = { Text("Base URL (e.g. http://192.168.1.5:11434/v1)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(url, { url = it }, label = { Text("Base URL (e.g. http://192.168.1.5:11434/v1)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput)
         OutlinedTextField(
             key, { key = it }, label = { Text("API key (optional)") }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(model, { model = it }, label = { Text("Model id") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(model, { model = it }, label = { Text("Model id") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = io.github.mithun50.hermes.ui.components.RawInput)
         s.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(4.dp))
         Button(

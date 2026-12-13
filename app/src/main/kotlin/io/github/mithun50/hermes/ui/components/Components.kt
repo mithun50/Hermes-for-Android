@@ -105,3 +105,10 @@ fun TypingDots(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** For ids, URLs, tokens, commands: no auto-capitalisation or autocorrect (model ids are case-sensitive). */
+val RawInput = androidx.compose.foundation.text.KeyboardOptions(
+    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+    keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+)

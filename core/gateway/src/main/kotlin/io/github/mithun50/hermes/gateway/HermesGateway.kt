@@ -282,6 +282,14 @@ class HermesGateway(
         }
     }
 
+    /** Switch the model for one chat only (the default for new chats is unchanged). */
+    suspend fun setSessionModel(sessionId: String, model: String, provider: String?) {
+        mutate(sessionId, "model", buildJsonObject {
+            put("model", model)
+            if (!provider.isNullOrBlank()) put("provider", provider)
+        })
+    }
+
     suspend fun renameSession(sessionId: String, title: String) {
         mutate(sessionId, "rename", buildJsonObject { put("title", title) })
     }

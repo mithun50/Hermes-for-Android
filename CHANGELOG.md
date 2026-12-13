@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Per-chat model switch: tap the model under the chat title → connected providers' models
+  or any id; uses `session.mutate operation:model` (the default model is unchanged).
 - Messaging apps screen: all 24 Hermes platforms (Telegram, WhatsApp, Discord, Slack,
   Signal, Matrix, Email, SMS, Teams…) with live state; forms generated from Hermes' own
   schema (labels, help links, secrets); Save hot-reloads the adapter; Test; Remove settings.
@@ -53,6 +55,8 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Switched a chat to google/gemma-4-31b-it:free; the next message went to Gemma (the free
+  tier rate-limited it, reported cleanly).
 - Messaging: enabled Webhooks from the app → hot-reloaded to "connected" without a
   restart; removed → keys deleted from .env.
 - MCP: phone server connected with 11 tools; added public DeepWiki MCP (connected, 7
@@ -75,6 +79,9 @@
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Keyboard auto-capitalised ids/URLs (`google/…` became `Google/…`, `mcp.` became `MCP.`):
+  id, URL, token and command fields now disable capitalisation and autocorrect.
+- "Read aloud" no longer offered on error replies.
 - Debug-only DevReceiver was exported without a permission; now requires `DUMP`
   (adb shell has it, other apps don't).
 - Android 10–11 crash paths in phone tools: `vibrate` (VibratorManager is API 31) and

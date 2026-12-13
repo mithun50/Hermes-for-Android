@@ -143,6 +143,7 @@ private fun FieldView(f: Field, value: String, present: Boolean, onChange: (Stri
                 minLines = if (f.multiline) 4 else 1,
                 visualTransformation = if (f.secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = if (f.multiline) androidx.compose.foundation.text.KeyboardOptions.Default else io.github.mithun50.hermes.ui.components.RawInput,
             )
             is Field.Link -> OutlinedButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(f.url))) }) { Text(f.label) }
         }
