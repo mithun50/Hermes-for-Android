@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Agent → Tools tab: switch Hermes toolsets (web, browser, terminal, files, code execution,
+  vision, image/video generation…) on/off; applies to new chats.
 - Usage & cost (Settings): tokens, cost, chats, model calls for 7/30/90 days; tokens-per-day
   chart (one slot per day, gaps shown); per-model and most-used tools (from
   `GET /api/analytics/usage`).
@@ -60,6 +62,7 @@
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
 - Switched a chat to google/gemma-4-31b-it:free; the next message went to Gemma (the free
   tier rate-limited it, reported cleanly).
+- Tools: Code Execution off → Hermes config showed disabled → on again (restored).
 - Messaging: enabled Webhooks from the app → hot-reloaded to "connected" without a
   restart; removed → keys deleted from .env.
 - MCP: phone server connected with 11 tools; added public DeepWiki MCP (connected, 7

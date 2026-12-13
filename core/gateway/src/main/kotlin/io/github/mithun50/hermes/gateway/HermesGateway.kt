@@ -401,6 +401,26 @@ class HermesGateway(
         rest("PUT", "/api/skills/toggle", buildJsonObject { put("name", name); put("enabled", enabled) })
     }
 
+    // ------------------------------------------------------------------ toolsets (REST)
+
+    suspend fun toolsets(): List<Toolset> =
+        (rest("GET", "/api/tools/toolsets") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.let { t ->
+                Toolset(
+                    name = t.str("name") ?: return@let null,
+                    label = t.str("label") ?: t.str("name").orEmpty(),
+                    description = t.str("description").orEmpty(),
+                    enabled = t.bool("enabled") ?: false,
+                    configured = t.bool("configured") ?: true,
+                    tools = t.arr("tools")?.mapNotNull { x -> (x as? kotlinx.serialization.json.JsonPrimitive)?.content }.orEmpty(),
+                )
+            } }
+
+    /** Takes effect for new chats (a running chat keeps the tool list it started with). */
+    suspend fun setToolsetEnabled(name: String, enabled: Boolean) {
+        rest("PUT", "/api/tools/toolsets/$name", buildJsonObject { put("enabled", enabled) })
+    }
+
     // ------------------------------------------------------------------ usage (REST)
 
     suspend fun usage(days: Int): Usage30 {
@@ -699,3 +719,5 @@ data class Usage30(
     val cost: Double, val sessions: Int, val apiCalls: Int,
     val daily: List<DayUsage>, val byModel: List<ModelUsage>, val tools: List<Pair<String, Int>>,
 )
+
+data class Toolset(val name: String, val label: String, val description: String, val enabled: Boolean, val configured: Boolean, val tools: List<String>)

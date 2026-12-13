@@ -68,3 +68,14 @@ error_message, env_vars:[{key, prompt, description, required, is_set, redacted_v
 url, advanced}]}]}`. `PUT /api/messaging/platforms/{id} {enabled, env:{K:V}, clear_env:[K]}` →
 `{live:{applied, state, detail}}` (hot reload; `applied:false` = restart needed).
 `POST /api/messaging/platforms/{id}/test`. `api_server` is how the app reaches Hermes — hidden.
+
+## Toolsets (REST)
+`GET /api/tools/toolsets` → `[{name, label, description, platform, enabled, available, configured, tools[]}]`.
+`PUT /api/tools/toolsets/{name} {enabled}` writes `platform_toolsets.<platform>` the same way
+`hermes tools` does. New sessions pick it up; running ones keep their tool list.
+
+## Usage (REST)
+`GET /api/analytics/usage?days=N` → `{totals:{total_input,total_output,total_cache_read,
+total_reasoning,total_estimated_cost,total_actual_cost,total_sessions,total_api_calls},
+daily:[{day,input_tokens,output_tokens,sessions,…}], by_model:[…], by_task:[…], tools:[{tool,count}]}`.
+Only days with activity appear in `daily`; the app fills the gaps.

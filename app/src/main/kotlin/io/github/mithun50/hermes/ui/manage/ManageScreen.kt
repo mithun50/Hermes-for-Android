@@ -72,20 +72,22 @@ fun ManageScreen(app: HermesApp, onBack: () -> Unit) {
                 )
                 PrimaryTabRow(selectedTabIndex = tab) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Skills") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Jobs") })
-                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("MCP servers") })
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Tools") })
+                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Jobs") })
+                    Tab(selected = tab == 3, onClick = { tab = 3 }, text = { Text("MCP") })
                 }
             }
         },
         floatingActionButton = {
-            if (tab == 1) ExtendedFloatingActionButton(onClick = { showNewJob = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New job") })
-            if (tab == 2) ExtendedFloatingActionButton(onClick = { showNewMcp = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Add server") })
+            if (tab == 2) ExtendedFloatingActionButton(onClick = { showNewJob = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New job") })
+            if (tab == 3) ExtendedFloatingActionButton(onClick = { showNewMcp = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Add server") })
         },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
                 0 -> SkillsTab(app)
-                1 -> JobsTab(app, reload)
+                1 -> ToolsTab(app)
+                2 -> JobsTab(app, reload)
                 else -> McpTab(app, reload)
             }
         }
@@ -159,6 +161,52 @@ private fun SkillsTab(app: HermesApp) {
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ToolsTab(app: HermesApp) {
+    val scope = rememberCoroutineScope()
+    var sets by remember { mutableStateOf<List<io.github.mithun50.hermes.gateway.Toolset>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt) {
+        error = null
+        runCatching { app.gateway.toolsets() }.onSuccess { sets = it }.onFailure { error = "Couldn't load tools: ${it.message}" }
+    }
+    val list = sets ?: return Loading(error) { attempt++ }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Text(
+                "What Hermes is allowed to do. Changes apply to new chats.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        error?.let { e -> item { Text(e, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) } }
+        items(list, key = { it.name }) { t ->
+            ListItem(
+                headlineContent = { Text(t.label) },
+                supportingContent = {
+                    Text(
+                        t.description + if (!t.configured) " · needs setup" else "",
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                trailingContent = {
+                    Switch(checked = t.enabled, onCheckedChange = { on ->
+                        sets = sets?.map { if (it.name == t.name) it.copy(enabled = on) else it }
+                        scope.launch {
+                            runCatching { app.gateway.setToolsetEnabled(t.name, on) }.onFailure {
+                                sets = sets?.map { x -> if (x.name == t.name) x.copy(enabled = !on) else x }
+                                error = "Couldn't change ${t.label}: ${it.message}"
+                            }
+                        }
+                    })
+                },
+            )
         }
     }
 }
