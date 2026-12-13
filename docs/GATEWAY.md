@@ -1,0 +1,37 @@
+# Talking to the Hermes gateway
+
+Verified against hermes-agent v1.0.3 running on a phone.
+
+## Connect
+`ws://127.0.0.1:9119/api/ws?token=<HERMES_DASHBOARD_SESSION_TOKEN>` (no Origin header).
+The server sends `event gateway.ready`; the client calls
+`client.hello {capabilities:{client:{name:"hermes-android",version}}}`.
+The first upgrade can take ~6 s and may answer **HTTP 403 while warming up**: retry.
+Close codes: 4401 bad token, 4403 refused, 1013 restarting (retry), 1011 stall (retry).
+
+## Chat
+| Step | Method |
+|---|---|
+| List | `session.list {scope:"stored"}` **and** `{scope:"live"}` (a chat is only stored after a reply) |
+| New | `session.create {request_id, source:"gui"}` (also subscribes) |
+| Open | `session.resume {session_id, display_projection:true}` (must re-do after reconnect) |
+| Send | `prompt.submit {session_id, text, input_id}` |
+| Stop | `session.interrupt {session_id, execution_generation}` |
+| Steer | `session.steer {session_id, execution_generation, text}` |
+| Approve | `approval.respond {session_id, execution_generation, prompt_id, choice}` |
+| Clarify | `clarify.respond {…, prompt_id, answer}` |
+
+Events arrive as `method:"event"` with `{type, session_id, seq, payload}`.
+`message.complete` carries the final text in **`content`** (the contract says `text`).
+
+## Setup
+* `setup.status` → `provider_configured`
+* `model.options {include_unconfigured:true}` → provider rows
+* `model.save_key {slug, api_key}` — **does not accept `openrouter`**; the app writes
+  `OPENROUTER_API_KEY` itself and sets `model.base_url`/`model.api_mode`.
+* Default model: `model.provider`, `model.default` (+ `model.base_url`) via config, then
+  restart the gateway.
+
+## Methods refused on this socket
+Legacy `session.*`/`prompt.*` verbs (title, delete, branch, compress, usage) — use
+`session.mutate`. Legacy methods that take `session_id` fail with "session not found".

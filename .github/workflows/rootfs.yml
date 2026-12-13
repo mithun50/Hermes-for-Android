@@ -1,0 +1,94 @@
+name: Rootfs
+
+# Builds the signed Hermes runtime the app downloads. Run manually after
+# bumping rootfs/hermes.lock. Layers go to an immutable release; the channel
+# release (rootfs-<channel>) only holds the manifests pointing at them.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel
+        default: stable
+        type: choice
+        options: [stable, beta]
+  pull_request:
+    paths: [rootfs/**]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+          - arch: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Host tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq debootstrap zstd proot binutils
+      - name: Build layers
+        run: sudo WORK=/mnt/hfa rootfs/build.sh dist
+      - name: Smoke test under proot
+        run: rootfs/smoke.sh dist ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rootfs-${{ matrix.arch }}
+          path: dist/*
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHANNEL: ${{ inputs.channel }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: rootfs-*
+          merge-multiple: true
+          path: dist
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Release tags
+        run: |
+          source rootfs/hermes.lock
+          echo "LAYER_TAG=rootfs-$HERMES_REF-${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "CHANNEL_TAG=rootfs-$CHANNEL" >> "$GITHUB_ENV"
+      - name: Manifests + signatures
+        env:
+          MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+        run: |
+          [ -n "$MANIFEST_SIGNING_KEY" ] || { echo "::error::MANIFEST_SIGNING_KEY secret missing"; exit 1; }
+          cargo build --release --locked -p hfa-sign --manifest-path rust/Cargo.toml
+          umask 077; printf '%s' "$MANIFEST_SIGNING_KEY" > "$RUNNER_TEMP/key"
+          # The app must hold the matching public key.
+          [ "$(rust/target/release/hfa-sign pubkey "$RUNNER_TEMP/key")" = "$(tr -d '\n' < rust/crates/hfa-ffi/manifest.pub)" ] \
+            || { echo "::error::signing key does not match rust/crates/hfa-ffi/manifest.pub"; exit 1; }
+          base="https://github.com/${{ github.repository }}/releases/download/$LAYER_TAG"
+          for arch in aarch64 x86_64; do
+            python3 -I rootfs/make_manifest.py dist "$arch" "$base" "$CHANNEL"
+            rust/target/release/hfa-sign sign "$RUNNER_TEMP/key" "dist/manifest-$arch.json"
+          done
+          rm -f "$RUNNER_TEMP/key"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.tar.zst
+      - name: Publish layers (immutable)
+        run: |
+          gh release create "$LAYER_TAG" dist/*.tar.zst --prerelease \
+            --title "Runtime layers $LAYER_TAG" --notes "Rootfs layers. Referenced by the signed manifests in $CHANNEL_TAG."
+      - name: Point channel at new manifests
+        run: |
+          gh release view "$CHANNEL_TAG" > /dev/null 2>&1 || \
+            gh release create "$CHANNEL_TAG" --prerelease --title "Runtime channel: $CHANNEL" --notes "Signed manifests the app reads."
+          gh release upload "$CHANNEL_TAG" dist/manifest-*.json dist/manifest-*.json.sig --clobber

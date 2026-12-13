@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+rust/target/
+core/runtime/prootLibs/
+*.keystore
+*.jks
+signing.properties
+core/runtime/src/androidTest/assets/

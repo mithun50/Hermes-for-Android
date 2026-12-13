@@ -1,0 +1,12 @@
+# Everything that goes into a rootfs release is pinned here.
+# Bump HERMES_REF (and re-sync contract/) to ship a new Hermes.
+HERMES_REPO=https://github.com/NousResearch/hermes-agent.git
+HERMES_REF=v1.0.3
+PYTHON_VERSION=3.14
+UV_VERSION=0.13.15
+DEBIAN_SUITE=trixie
+DEBIAN_MIRROR=http://deb.debian.org/debian
+# uv extras installed from Hermes' own uv.lock (exact pins).
+HERMES_EXTRAS="termux web mcp acp cron"
+# Debian packages in the base layer (tools Hermes' terminal/file tools shell out to).
+BASE_PACKAGES="ca-certificates bash coreutils findutils grep sed gawk procps less curl wget git openssh-client ripgrep jq unzip xz-utils zstd file tzdata"
