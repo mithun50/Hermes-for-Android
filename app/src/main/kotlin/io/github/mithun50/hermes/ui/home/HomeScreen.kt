@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -84,6 +85,7 @@ fun HomeScreen(
     onModelSetup: () -> Unit,
     onFullSetup: () -> Unit,
     onPhoneTools: () -> Unit = {},
+    onManage: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val state by app.runtime.gateway.collectAsStateWithLifecycle()
@@ -177,9 +179,10 @@ fun HomeScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(Icons.Default.Build, "Terminal", Modifier.weight(1f), enabled = phase != Phase.Off || app.runtime.bootstrapper.isInstalled(), onClick = onTerminal)
-                Tile(Icons.Default.Info, "Logs", Modifier.weight(1f), onClick = onLogs)
+                Tile(Icons.Default.Star, "Skills & jobs", Modifier.weight(1f), enabled = phase == Phase.Running, onClick = onManage)
                 Tile(Icons.Default.Settings, "Settings", Modifier.weight(1f), onClick = onSettings)
             }
+            androidx.compose.material3.TextButton(onClick = onLogs) { Text("View logs") }
             Spacer(Modifier.height(24.dp))
         }
     }

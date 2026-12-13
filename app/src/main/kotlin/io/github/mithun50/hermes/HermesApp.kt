@@ -40,7 +40,11 @@ class HermesApp : Application() {
     private fun localEndpoint(): Endpoint? {
         val token = runtime.secrets?.dashboardToken ?: readEnvToken() ?: return null
         val t = URLEncoder.encode(token, "UTF-8")
-        return Endpoint("ws://127.0.0.1:${RuntimeConstants.GATEWAY_PORT}/api/ws?token=$t")
+        return Endpoint(
+            wsUrl = "ws://127.0.0.1:${RuntimeConstants.GATEWAY_PORT}/api/ws?token=$t",
+            restBase = "http://127.0.0.1:${RuntimeConstants.GATEWAY_PORT}",
+            token = token,
+        )
     }
 
     private fun readEnvToken(): String? = File(runtime.paths.hermesHome, ".env").takeIf { it.exists() }

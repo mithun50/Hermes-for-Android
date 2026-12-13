@@ -35,3 +35,11 @@ Events arrive as `method:"event"` with `{type, session_id, seq, payload}`.
 ## Methods refused on this socket
 Legacy `session.*`/`prompt.*` verbs (title, delete, branch, compress, usage) — use
 `session.mutate`. Legacy methods that take `session_id` fail with "session not found".
+
+## Skills & cron
+* Skills (REST, header `X-Hermes-Session-Token`): `GET /api/skills` → `[{name, description, category, enabled, provenance}]`;
+  `PUT /api/skills/toggle {name, enabled}`. First REST call after start mounts the dashboard (~20 s on a phone).
+* Cron (WS `cron.manage`): `{action:"list", include_disabled:true}`, `{action:"add", name, schedule, prompt, deliver}`,
+  `{action:"pause"|"resume"|"remove", name:<job_id>}`. Run now is REST only: `POST /api/cron/jobs/{id}/trigger`.
+* Times are UTC ISO-8601; schedules are normalised (`every 6h` → `every 360m`).
+* Android blocks cleartext HTTP by default: the app allows it for `127.0.0.1`/`localhost` only.

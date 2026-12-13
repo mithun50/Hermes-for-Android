@@ -17,6 +17,7 @@ import io.github.mithun50.hermes.ui.chat.ChatScreen
 import io.github.mithun50.hermes.ui.home.HomeScreen
 import io.github.mithun50.hermes.ui.sessions.SessionsScreen
 import io.github.mithun50.hermes.ui.logs.LogsScreen
+import io.github.mithun50.hermes.ui.manage.ManageScreen
 import io.github.mithun50.hermes.ui.model.ModelSetupScreen
 import io.github.mithun50.hermes.ui.phone.PhoneToolsScreen
 import io.github.mithun50.hermes.ui.settings.SettingsScreen
@@ -36,6 +37,7 @@ sealed interface Route : NavKey {
     data object ModelSetup : Route
     data object FullSetup : Route
     data object PhoneTools : Route
+    data object Manage : Route
 }
 
 @Composable
@@ -73,6 +75,7 @@ fun HermesNav(app: HermesApp) {
                     onModelSetup = { go(Route.ModelSetup) },
                     onFullSetup = { go(Route.FullSetup) },
                     onPhoneTools = { go(Route.PhoneTools) },
+                    onManage = { go(Route.Manage) },
                 )
             }
             entry<Route.ModelSetup> {
@@ -91,6 +94,7 @@ fun HermesNav(app: HermesApp) {
                 )
             }
             entry<Route.PhoneTools> { PhoneToolsScreen(app, onBack = ::back) }
+            entry<Route.Manage> { ManageScreen(app, onBack = ::back) }
             entry<Route.FullSetup> {
                 WizardScreen(app, "Set up Hermes", SetupSteps.full, onDone = ::back, onBack = ::back)
             }

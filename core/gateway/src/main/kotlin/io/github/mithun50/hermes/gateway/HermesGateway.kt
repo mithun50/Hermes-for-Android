@@ -26,8 +26,18 @@ import kotlinx.serialization.json.putJsonObject
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Where to connect: `ws(s)://host:port/api/ws?token=…` plus extra headers (`Name: value`). */
-data class Endpoint(val wsUrl: String, val headers: List<String> = emptyList())
+/**
+ * Where to connect: `ws(s)://host:port/api/ws?token=…` plus extra headers (`Name: value`).
+ * [restBase] + [token] reach the dashboard REST routes on the same listener.
+ */
+data class Endpoint(
+    val wsUrl: String,
+    val headers: List<String> = emptyList(),
+    val restBase: String? = null,
+    val token: String? = null,
+)
+
+class GatewayHttpException(val code: Int, val body: String) : Exception("HTTP $code: ${body.take(200)}")
 
 sealed interface ConnectionState {
     data object Idle : ConnectionState
@@ -288,6 +298,72 @@ class HermesGateway(
             put("answer", answer)
         })
 
+    // ------------------------------------------------------------------ REST (dashboard routes)
+
+    /** Authenticated call to a dashboard REST route on the gateway listener. */
+    suspend fun rest(method: String, path: String, body: JsonObject? = null, timeoutMs: Int = 60_000): kotlinx.serialization.json.JsonElement =
+        withContext(Dispatchers.IO) {
+            val ep = endpoint() ?: throw IllegalStateException("gateway not available")
+            val base = ep.restBase ?: throw IllegalStateException("REST not available for this server")
+            val conn = (java.net.URL(base.trimEnd('/') + path).openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 10_000
+                readTimeout = timeoutMs
+                ep.token?.let { setRequestProperty("X-Hermes-Session-Token", it) }
+                ep.headers.forEach { h -> h.split(':', limit = 2).takeIf { it.size == 2 }?.let { setRequestProperty(it[0].trim(), it[1].trim()) } }
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+            }
+            try {
+                body?.let { b -> conn.outputStream.use { it.write(b.toString().toByteArray()) } }
+                val code = conn.responseCode
+                val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                if (code !in 200..299) throw GatewayHttpException(code, text)
+                if (text.isBlank()) JsonObject(emptyMap()) else json.parseToJsonElement(text)
+            } finally {
+                conn.disconnect()
+            }
+        }
+
+    // ------------------------------------------------------------------ skills
+
+    suspend fun skills(): List<SkillInfo> =
+        (rest("GET", "/api/skills") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonObject)?.let(SkillInfo::parse) }
+
+    suspend fun setSkillEnabled(name: String, enabled: Boolean) {
+        rest("PUT", "/api/skills/toggle", buildJsonObject { put("name", name); put("enabled", enabled) })
+    }
+
+    // ------------------------------------------------------------------ cron
+
+    suspend fun cronJobs(): List<CronJob> {
+        val r = call("cron.manage", buildJsonObject { put("action", "list"); put("include_disabled", true) })
+        return r.arr("jobs")?.mapNotNull { (it as? JsonObject)?.let(CronJob::parse) }.orEmpty()
+    }
+
+    /** `schedule`: "30m", "every 2h", "in 30m", "every monday 9am", a cron expression, or an ISO time. */
+    suspend fun cronAdd(name: String, schedule: String, prompt: String, deliver: String = "local"): JsonObject {
+        val r = call("cron.manage", buildJsonObject {
+            put("action", "add"); put("name", name); put("schedule", schedule); put("prompt", prompt); put("deliver", deliver)
+        })
+        if (r.bool("success") == false) throw IllegalArgumentException(r.str("error") ?: r.str("message") ?: "Hermes rejected the job")
+        return r
+    }
+
+    suspend fun cronAction(jobId: String, action: String) {
+        require(action in setOf("pause", "resume", "remove"))
+        val r = call("cron.manage", buildJsonObject { put("action", action); put("name", jobId) })
+        if (r.bool("success") == false) throw IllegalStateException(r.str("error") ?: "failed to $action")
+    }
+
+    /** Run a job now (REST only). */
+    suspend fun cronTrigger(jobId: String) {
+        rest("POST", "/api/cron/jobs/${java.net.URLEncoder.encode(jobId, "UTF-8")}/trigger")
+    }
+
     suspend fun modelOptions(sessionId: String? = null, includeUnconfigured: Boolean = false): List<ProviderOption> {
         val r = call("model.options", buildJsonObject {
             if (sessionId != null) put("session_id", JsonPrimitive(sessionId))
@@ -329,6 +405,52 @@ data class ProviderOption(
             isCurrent = o.bool("is_current") ?: false,
             models = (o.strings("models").ifEmpty { o.strings("featured_models") }),
             warning = o.str("warning"),
+        )
+    }
+}
+
+data class SkillInfo(
+    val name: String,
+    val description: String,
+    val category: String,
+    val enabled: Boolean,
+    val provenance: String?,
+) {
+    companion object {
+        fun parse(o: JsonObject) = SkillInfo(
+            name = o.str("name").orEmpty(),
+            description = o.str("description").orEmpty(),
+            category = o.str("category") ?: "other",
+            enabled = o.bool("enabled") ?: true,
+            provenance = o.str("provenance"),
+        )
+    }
+}
+
+data class CronJob(
+    val id: String,
+    val name: String,
+    val schedule: String,
+    val prompt: String,
+    val enabled: Boolean,
+    val nextRunAt: String?,
+    val lastRunAt: String?,
+    val lastStatus: String?,
+    val lastError: String?,
+    val deliver: String?,
+) {
+    companion object {
+        fun parse(o: JsonObject) = CronJob(
+            id = o.str("job_id") ?: o.str("id").orEmpty(),
+            name = o.str("name") ?: "Job",
+            schedule = o.str("schedule") ?: (o.obj("schedule")?.str("display")).orEmpty(),
+            prompt = o.str("prompt_preview") ?: o.str("prompt").orEmpty(),
+            enabled = o.bool("enabled") ?: (o.str("state") != "paused"),
+            nextRunAt = o.str("next_run_at"),
+            lastRunAt = o.str("last_run_at"),
+            lastStatus = o.str("last_status"),
+            lastError = o.str("last_error") ?: o.str("last_fire_error") ?: o.str("last_delivery_error"),
+            deliver = o.str("deliver"),
         )
     }
 }

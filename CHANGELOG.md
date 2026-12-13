@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Agent screen: Skills (grouped, on/off) and Scheduled jobs (create, pause/resume,
+  run now, delete) with times shown in the phone's timezone.
+- Gateway client: authenticated REST helper for dashboard routes (loopback cleartext only).
 - Rust core: signed manifest, resumable downloads, safe atomic unpack/rollback, proot
   runner, supervisor, gateway WebSocket client, phone-tools MCP server, `.env` editor.
 - On-device runtime: Debian + Python 3.14 + Hermes v1.0.3 in proot; foreground service;
@@ -20,10 +23,12 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Scheduled job created in-app, "Run now" delivered its phone notification, deleted in-app.
 - Delayed reminder: "in 2 minutes notify me…" delivered a real phone notification.
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Job times were raw UTC; now local ("today 22:33").
 - Wizard kept an empty config value over the field default (timezone was saved as '').
 - Approval buttons looked disabled (low-contrast card); now clear primary/tonal/deny styles.
 - App showed "Stopped" after Android killed it although Hermes was meant to run.
