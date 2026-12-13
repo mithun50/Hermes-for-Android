@@ -12,10 +12,15 @@ KEY="smoke-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 mkdir -p "$T/home/.hermes"
 printf 'API_SERVER_ENABLED=true\nAPI_SERVER_KEY=%s\nAPI_SERVER_HOST=127.0.0.1\nAPI_SERVER_PORT=8642\n' "$KEY" > "$T/home/.hermes/.env"
 
-# Distro proot (e.g. Ubuntu's 5.1.0) lacks the Termux-only --kill-on-exit; use it when available.
-KOE=""; proot --help 2>&1 | grep -q -- --kill-on-exit && KOE="--kill-on-exit"
+# The app ships Termux's proot; CI uses the distro one (e.g. Ubuntu 5.1.0), which lacks some
+# Termux additions. Pass each optional flag only when this proot knows it.
+HELP="$(proot --help 2>&1 || true)"
+OPTS=(-0)
+for f in --kill-on-exit --link2symlink --sysvipc; do grep -q -- "$f" <<<"$HELP" && OPTS+=("$f"); done
+grep -qE -- '(^|[[:space:]])-L([,[:space:]]|$)' <<<"$HELP" && OPTS+=(-L)
+echo "proot $(proot --version 2>&1 | grep -oE '[0-9]+\.[0-9.]+' | head -1), options: ${OPTS[*]}"
 run() {
-  PROOT_TMP_DIR="$T/tmp" proot $KOE --link2symlink -0 -L --sysvipc \
+  PROOT_TMP_DIR="$T/tmp" proot "${OPTS[@]}" \
     -r "$T/runtime/base" -b /dev -b /proc -b /sys \
     -b "$T/tmp:/tmp" -b "$T/runtime/hermes:/opt/hermes" -b "$T/home:/root" -w /root \
     /usr/bin/env -i HOME=/root PATH=/opt/hermes/venv/bin:/opt/hermes/bin:/usr/bin:/bin \
