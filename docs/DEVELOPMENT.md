@@ -35,6 +35,10 @@ Base layer without root: `podman pull --platform linux/arm64 debian:trixie-slim`
 * Background apps without a foreground service get frozen — start the service.
 * `adb shell` re-splits quoted args; push a script for anything with spaces/brackets.
 * `uiautomator dump` fails while an infinite animation runs; use screenshots then.
+* QS tiles: `cmd statusbar add-tile <pkg>/<svc>`, `expand-settings`, then `click-tile` (the
+  panel must be open or the tile isn't bound); `remove-tile` afterwards.
+* Resource XML (e.g. shortcuts) can't use `${applicationId}`: debug has its own copy in
+  `app/src/debug/res/xml/`.
 
 ## Releasing
 See README → "Releasing the runtime" (signed manifest) and the `v*` tag workflow.

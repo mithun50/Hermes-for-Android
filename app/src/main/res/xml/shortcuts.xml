@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_chat"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_chat"
+        android:shortcutShortLabel="@string/shortcut_new_chat">
+        <intent
+            android:action="io.github.mithun50.hermes.NEW_CHAT"
+            android:targetPackage="io.github.mithun50.hermes"
+            android:targetClass="io.github.mithun50.hermes.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="chats"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_chat"
+        android:shortcutShortLabel="@string/shortcut_chats">
+        <intent
+            android:action="io.github.mithun50.hermes.CHATS"
+            android:targetPackage="io.github.mithun50.hermes"
+            android:targetClass="io.github.mithun50.hermes.MainActivity" />
+    </shortcut>
+</shortcuts>

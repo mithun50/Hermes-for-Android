@@ -28,6 +28,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <!-- "Share → Hermes" from any app -->
             <intent-filter android:label="Ask Hermes">
                 <action android:name="android.intent.action.SEND" />
@@ -36,5 +37,17 @@
             </intent-filter>
         </activity>
         <receiver android:name=".notify.ApprovalReceiver" android:exported="false" />
+
+        <service
+            android:name=".notify.HermesTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_hermes_tile"
+            android:label="Hermes"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
+        </service>
     </application>
 </manifest>

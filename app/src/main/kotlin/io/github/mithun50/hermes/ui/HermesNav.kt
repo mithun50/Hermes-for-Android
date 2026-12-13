@@ -58,8 +58,12 @@ fun HermesNav(
 
     // Notification tap opens that chat (unless it's already on top).
     androidx.compose.runtime.LaunchedEffect(openSession) {
-        if (openSession != null) {
-            if ((backStack.lastOrNull() as? Route.Chat)?.sessionId != openSession) backStack.add(Route.Chat(openSession))
+        if (openSession != null && app.runtime.bootstrapper.isInstalled()) {
+            when (openSession) {
+                io.github.mithun50.hermes.MainActivity.TARGET_NEW_CHAT -> backStack.add(Route.Chat(null))
+                io.github.mithun50.hermes.MainActivity.TARGET_CHATS -> if (backStack.lastOrNull() != Route.Sessions) backStack.add(Route.Sessions)
+                else -> if ((backStack.lastOrNull() as? Route.Chat)?.sessionId != openSession) backStack.add(Route.Chat(openSession))
+            }
             onOpenConsumed()
         }
     }

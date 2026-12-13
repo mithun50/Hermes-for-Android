@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- Quick Settings tile: shows Running/Starting/Off; tap to stop, or to start (opens the
+  app with a START action, since Android 14+ blocks tiles from starting foreground
+  services in the background).
+- Launcher shortcuts: long-press the icon → New chat / Chats.
 - Chats list: instant search; long-press → Rename (old title pre-selected) / Delete
   (confirmed). Uses `session.mutate` with fresh revision/generation from a resume.
 - Remote servers: save Hermes gateways on a PC/VPS (address + session token, token
@@ -40,6 +44,7 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- QS tile start → stop → start cycle; New chat / Chats shortcuts open the right screens.
 - Chat search filtered 10 chats to 1; rename and delete reflected on the server.
 - Remote profile (loopback): Test connection ✓, switched, chats listed through it, token
   not stored in plaintext; switched back and removed.
