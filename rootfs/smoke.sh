@@ -5,7 +5,7 @@ set -euo pipefail
 DIST="$(realpath "$1")"; ARCH="$2"
 T="$(mktemp -d)"
 mkdir -p "$T/runtime/base" "$T/runtime/hermes" "$T/home" "$T/tmp"
-zstd -dc --long=27 "$DIST/base-$ARCH.tar.zst" | tar -x -C "$T/runtime/base"
+zstd -dc --long=27 "$DIST/base-$ARCH.tar.zst" | tar -x --exclude='./dev/*' -C "$T/runtime/base"
 zstd -dc --long=27 "$DIST/hermes-$ARCH.tar.zst" | tar -x -C "$T/runtime/hermes"
 printf 'nameserver 1.1.1.1\n' > "$T/runtime/base/etc/resolv.conf"
 KEY="smoke-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"

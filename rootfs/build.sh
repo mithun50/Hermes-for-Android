@@ -64,8 +64,9 @@ rm -f "$BASE/etc/resolv.conf"
 
 log "pack"
 pack() { # dir name
+  # No device nodes/FIFOs: proot binds the host /dev, and unprivileged extractors can't mknod them.
   tar --numeric-owner --owner=0 --group=0 --sort=name --mtime='2026-01-01' \
-      -C "$1" -cf - . | zstd -19 --long=27 -T0 -q -o "$OUT/$2-$ARCH.tar.zst"
+      --exclude='./dev/*' -C "$1" -cf - . | zstd -19 --long=27 -T0 -q -o "$OUT/$2-$ARCH.tar.zst"
   du -sb "$1" | cut -f1 > "$OUT/$2-$ARCH.unpacked"
 }
 pack "$BASE" base
