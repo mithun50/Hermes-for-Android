@@ -16,8 +16,10 @@ Same model with a 2-token prompt answers in ~2 s: the per-call cost is the ~13K-
 (system prompt + tool schemas; `tools.deferral` already defers 17 tools) on a free, shared queue.
 
 ## Experiments
-- `import run_agent` cold under proot: 11 to 13 s with `PROOT_NO_SECCOMP=1`, ~10.3 s with seccomp
-  acceleration (works on this kernel). Small win; needs a crash fallback before enabling.
+- `import run_agent` cold under proot: 11 to 13 s with `PROOT_NO_SECCOMP=1`, ~10.3 s with seccomp.
+- **Seccomp acceleration, adopted:** Hermes' start-up "turn machinery" warm-up went from 9.9 to 13.3 s
+  down to **4.0 s**. It's on by default; if Hermes never becomes healthy with it, the app creates
+  `files/no-seccomp` and restarts without it for good on that phone (some vendor kernels break it).
 - Precompiling `/opt/hermes/src` (`compileall --invalidation-mode unchecked-hash`): no measurable
   change (10.9 s), +92 MB. Not adopted. (`PYTHONDONTWRITEBYTECODE=1` stays.)
 
@@ -25,4 +27,4 @@ Same model with a 2-token prompt answers in ~2 s: the per-call cost is the ~13K-
 1. Faster model / provider (paid or local): dominates warm latency.
 2. Fewer enabled toolsets → smaller prompt every call (Agent → Tools).
 3. Avoid cold turns: keep Hermes running (foreground service). Restarts cost ~30 s on the next message.
-4. Seccomp acceleration with automatic fallback (≈10 to 20% on CPU/syscall-heavy work).
+4. Seccomp acceleration (done, with automatic fallback).

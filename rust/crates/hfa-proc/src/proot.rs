@@ -65,6 +65,10 @@ impl Layout {
     pub fn downloads(&self) -> PathBuf {
         self.files_dir.join("downloads")
     }
+    /// Present when proot's seccomp acceleration must stay off on this device.
+    pub fn no_seccomp_marker(&self) -> PathBuf {
+        self.files_dir.join("no-seccomp")
+    }
     pub fn proot_bin(&self) -> PathBuf {
         self.native_lib_dir.join("libproot.so")
     }
@@ -173,7 +177,7 @@ pub fn command(layout: &Layout, guest_argv: &[&str], opts: &GuestOptions) -> Hos
     }
     a.extend(guest_argv.iter().map(OsString::from));
 
-    let env = vec![
+    let mut env: Vec<(String, OsString)> = vec![
         ("PROOT_TMP_DIR".into(), layout.tmp().into()),
         ("PROOT_LOADER".into(), layout.proot_loader().into()),
         ("LD_LIBRARY_PATH".into(), {
@@ -182,9 +186,13 @@ pub fn command(layout: &Layout, guest_argv: &[&str], opts: &GuestOptions) -> Hos
             s.push(&layout.native_lib_dir);
             s
         }),
-        // Seccomp acceleration crashes on some vendor kernels; correctness first.
-        ("PROOT_NO_SECCOMP".into(), "1".into()),
     ];
+    // Seccomp acceleration makes proot noticeably faster, but crashes on some vendor kernels.
+    // The app turns it off for good on this phone (by creating the marker) if Hermes fails to
+    // come up with it on.
+    if layout.no_seccomp_marker().exists() {
+        env.push(("PROOT_NO_SECCOMP".into(), "1".into()));
+    }
     HostCommand {
         program: layout.proot_bin(),
         args: a,
@@ -225,5 +233,19 @@ mod tests {
         assert_eq!(args.iter().filter(|a| a.starts_with("TERM=")).count(), 1);
         assert_eq!(&args[args.len() - 3..], ["hermes", "gateway", "run"]);
         assert!(c.env.iter().any(|(k, _)| k == "PROOT_LOADER"));
+    }
+
+    #[test]
+    fn seccomp_on_unless_marker() {
+        let dir = tempfile::tempdir().unwrap();
+        let l = Layout {
+            files_dir: dir.path().into(),
+            native_lib_dir: "/lib".into(),
+            shared_dir: None,
+        };
+        let off = |c: &HostCommand| c.env.iter().any(|(k, _)| k == "PROOT_NO_SECCOMP");
+        assert!(!off(&command(&l, &["true"], &GuestOptions::default())));
+        std::fs::write(l.no_seccomp_marker(), b"").unwrap();
+        assert!(off(&command(&l, &["true"], &GuestOptions::default())));
     }
 }

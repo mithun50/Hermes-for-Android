@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -47,9 +48,28 @@ class HermesRuntime private constructor(private val appContext: Context) {
     var secrets: Secrets? = null
         private set
 
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    /** Marker that keeps proot's seccomp acceleration off on this phone (read by the Rust side). */
+    private val noSeccomp get() = File(paths.filesDir, "no-seccomp")
+
+    @Volatile private var reachedRunning = false
+
     private val listener = object : RuntimeListener {
         override fun onState(service: String, state: ServiceState) {
-            if (service == RuntimeConstants.SERVICE_GATEWAY) _gateway.value = state
+            if (service != RuntimeConstants.SERVICE_GATEWAY) return
+            _gateway.value = state
+            when (state) {
+                is ServiceState.Running -> reachedRunning = true
+                is ServiceState.Backoff, is ServiceState.Failed -> if (!reachedRunning && !noSeccomp.exists()) {
+                    // Never came up with seccomp acceleration on: some vendor kernels break it.
+                    // Turn it off for good on this phone and start again.
+                    runCatching { noSeccomp.createNewFile() }
+                    _logs.tryEmit("[app] Hermes didn't start with proot acceleration; retrying in safe mode")
+                    scope.launch { runCatching { restartGateway() } }
+                }
+                else -> Unit
+            }
         }
 
         override fun onLog(service: String, line: String) {
@@ -80,6 +100,7 @@ class HermesRuntime private constructor(private val appContext: Context) {
     }
 
     private suspend fun startNow() = withContext(Dispatchers.IO) {
+        reachedRunning = false
         if (!bootstrapper.isInstalled()) throw IllegalStateException("Hermes runtime is not installed")
         val s = try {
             prepareRuntime(paths.ffi, dnsServers(), supplementaryGids(), System.getProperty("os.version") ?: "6.1")

@@ -4,6 +4,11 @@ Versions are date-based (`YYYY.MM.DD[.N][-beta]`), see [docs/RELEASING.md](docs/
 
 ## Unreleased
 
+### Changed
+- Faster start-up: proot seccomp acceleration is on (Hermes warm-up 4 s instead of 10 to 13 s
+  on a Nothing A001). If Hermes can't start with it, the app switches it off for that phone
+  and retries automatically.
+
 ## 2026.12.13-beta: first public beta
 
 ### Added
