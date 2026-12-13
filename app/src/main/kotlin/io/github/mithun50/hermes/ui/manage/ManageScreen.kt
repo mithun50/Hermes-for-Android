@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 fun ManageScreen(app: HermesApp, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showNewJob by remember { mutableStateOf(false) }
+    var showNewMcp by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     Scaffold(
         topBar = {
@@ -71,19 +72,26 @@ fun ManageScreen(app: HermesApp, onBack: () -> Unit) {
                 )
                 PrimaryTabRow(selectedTabIndex = tab) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Skills") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Scheduled jobs") })
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Jobs") })
+                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("MCP servers") })
                 }
             }
         },
         floatingActionButton = {
             if (tab == 1) ExtendedFloatingActionButton(onClick = { showNewJob = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("New job") })
+            if (tab == 2) ExtendedFloatingActionButton(onClick = { showNewMcp = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Add server") })
         },
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 0) SkillsTab(app) else JobsTab(app, reload)
+            when (tab) {
+                0 -> SkillsTab(app)
+                1 -> JobsTab(app, reload)
+                else -> McpTab(app, reload)
+            }
         }
     }
     if (showNewJob) NewJobDialog(app, onDismiss = { showNewJob = false }, onCreated = { showNewJob = false; reload++ })
+    if (showNewMcp) NewMcpDialog(app, onDismiss = { showNewMcp = false }, onCreated = { showNewMcp = false; reload++ })
 }
 
 @Composable
@@ -280,4 +288,124 @@ internal fun localTime(iso: String, zone: java.time.ZoneId = java.time.ZoneId.sy
         now.toLocalDate().minusDays(1) -> "yesterday $hm"
         else -> "${t.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())} ${t.dayOfMonth} $hm"
     }
+}
+
+@Composable
+private fun McpTab(app: HermesApp, reload: Int) {
+    val scope = rememberCoroutineScope()
+    var servers by remember { mutableStateOf<List<io.github.mithun50.hermes.gateway.McpServer>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(attempt, reload) {
+        error = null
+        runCatching { app.gateway.mcpServers() }.onSuccess { servers = it }.onFailure { error = "Couldn't load MCP servers: ${it.message}" }
+    }
+    val list = servers ?: return Loading(error) { attempt++ }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text(
+                "MCP servers give Hermes extra tools. \"phone\" is this app's own server (Phone tools).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(list, key = { it.name }) { s ->
+            val builtIn = s.name == io.github.mithun50.hermes.phone.PhoneToolsHost.SERVER_NAME
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        val (label, good) = when {
+                            !s.enabled -> "disabled" to false
+                            s.needsAuth -> "needs sign-in" to false
+                            else -> s.status to (s.status == "connected")
+                        }
+                        Text(
+                            label + (s.tools?.let { " · $it tools" }.orEmpty()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (good) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(s.url ?: s.command.orEmpty(), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row {
+                        TextButton(enabled = testing == null, onClick = {
+                            testing = s.name
+                            scope.launch {
+                                message = runCatching { app.gateway.mcpTest(s.name) }.fold(
+                                    { r ->
+                                        when {
+                                            r.ok -> "${s.name}: ${r.tools.size} tools\n" + r.tools.take(20).joinToString(", ")
+                                            r.needsOAuth -> "${s.name} needs you to sign in (OAuth) — do it from a computer with `hermes mcp`."
+                                            else -> "${s.name} failed: ${r.error ?: "unknown error"}"
+                                        }
+                                    },
+                                    { "Test failed: ${it.message}" },
+                                )
+                                testing = null
+                                attempt++
+                            }
+                        }) { Text(if (testing == s.name) "Testing…" else "Test") }
+                        Spacer(Modifier.weight(1f))
+                        if (builtIn) {
+                            Text("built in", style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.CenterVertically))
+                        } else {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    runCatching { app.gateway.mcpRemove(s.name) }.onFailure { message = "Remove failed: ${it.message}" }
+                                    attempt++
+                                }
+                            }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    message?.let {
+        AlertDialog(onDismissRequest = { message = null }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }, text = { Text(it) })
+    }
+}
+
+@Composable
+private fun NewMcpDialog(app: HermesApp, onDismiss: () -> Unit, onCreated: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var target by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val isUrl = target.trim().startsWith("http")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add MCP server") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(name, { name = it.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    target, { target = it }, label = { Text("URL or command") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    supportingText = { Text("https://…/mcp, or a command run on Hermes' Linux, e.g. npx -y @scope/server") },
+                )
+                if (isUrl) OutlinedTextField(
+                    token, { token = it }, label = { Text("Bearer token (optional)") }, singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy && name.isNotBlank() && target.isNotBlank(), onClick = {
+                busy = true
+                scope.launch {
+                    val parts = target.trim().split(Regex("\\s+"))
+                    runCatching {
+                        if (isUrl) app.gateway.mcpAdd(name.trim(), target.trim(), null, emptyList(), token.trim().ifEmpty { null })
+                        else app.gateway.mcpAdd(name.trim(), null, parts.first(), parts.drop(1), null)
+                    }.onSuccess { onCreated() }.onFailure { error = it.message; busy = false }
+                }
+            }) { Text(if (busy) "Adding…" else "Add") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

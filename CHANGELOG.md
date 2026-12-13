@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- MCP servers tab (Agent screen): list with live status and tool count, Test (lists
+  tools), add HTTP (with optional bearer token) or command servers, remove; the app's own
+  `phone` server is marked built-in.
 - Backup & restore (Settings): one password-encrypted file (AES-256-GCM, PBKDF2 210k)
   with config, keys, memory, SOUL, skills and chat history; restore is verified in a
   staging folder, then swapped in with the old data kept until the swap succeeds.
@@ -47,6 +50,8 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- MCP: phone server connected with 11 tools; added public DeepWiki MCP (connected, 7
+  tools), then removed it.
 - Backup (343 files, 2 MB) → deleted a memory → restore brought it back; Hermes healthy.
 - QS tile start → stop → start cycle; New chat / Chats shortcuts open the right screens.
 - Chat search filtered 10 chats to 1; rename and delete reflected on the server.

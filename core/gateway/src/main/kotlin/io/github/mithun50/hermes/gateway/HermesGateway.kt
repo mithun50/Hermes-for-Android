@@ -393,6 +393,57 @@ class HermesGateway(
         rest("PUT", "/api/skills/toggle", buildJsonObject { put("name", name); put("enabled", enabled) })
     }
 
+    // ------------------------------------------------------------------ MCP servers
+
+    /** Configured servers merged with their cached live status (status never connects). */
+    suspend fun mcpServers(): List<McpServer> {
+        val list = call("mcp.servers.list").arr("servers")?.mapNotNull { it as? JsonObject }.orEmpty()
+        val status = runCatching { call("mcp.servers.status").arr("servers") }.getOrNull()
+            ?.mapNotNull { it as? JsonObject }?.associateBy { it.str("name") }.orEmpty()
+        return list.map { o ->
+            val st = status[o.str("name")]
+            McpServer(
+                name = o.str("name").orEmpty(),
+                url = o.str("url"),
+                command = o.str("command")?.let { c -> (listOf(c) + o.strings("args")).joinToString(" ") },
+                enabled = o.bool("enabled") ?: true,
+                status = st?.str("status") ?: "configured",
+                tools = st?.int("tools"),
+                needsAuth = st?.bool("needs_auth") ?: false,
+            )
+        }
+    }
+
+    /** Add an HTTP (`url`) or stdio (`command` + `args`) server. A bearer token goes to .env. */
+    suspend fun mcpAdd(name: String, url: String?, command: String?, args: List<String>, bearerToken: String?) {
+        call("mcp.servers.add", buildJsonObject {
+            put("name", name)
+            putJsonObject("config") {
+                if (url != null) put("url", url)
+                if (command != null) {
+                    put("command", command)
+                    put("args", kotlinx.serialization.json.buildJsonArray { args.forEach { add(JsonPrimitive(it)) } })
+                }
+            }
+            if (!bearerToken.isNullOrBlank()) put("bearer_token", bearerToken)
+        }, timeoutMs = 60_000)
+    }
+
+    suspend fun mcpRemove(name: String) {
+        call("mcp.servers.remove", buildJsonObject { put("name", name) })
+    }
+
+    /** Connect (or probe) and list the server's tools. */
+    suspend fun mcpTest(name: String): McpTestResult {
+        val r = call("mcp.servers.test", buildJsonObject { put("name", name); put("refresh", true) }, timeoutMs = 90_000)
+        return McpTestResult(
+            ok = r.bool("ok") ?: false,
+            tools = r.arr("tools")?.mapNotNull { (it as? JsonObject)?.str("name") }.orEmpty(),
+            error = r.str("error"),
+            needsOAuth = r.bool("oauth_needed") ?: false,
+        )
+    }
+
     // ------------------------------------------------------------------ cron
 
     suspend fun cronJobs(): List<CronJob> {
@@ -512,3 +563,15 @@ data class CronJob(
 }
 
 data class Attachment(val path: String, val mime: String, val name: String)
+
+data class McpServer(
+    val name: String,
+    val url: String?,
+    val command: String?,
+    val enabled: Boolean,
+    val status: String,
+    val tools: Int?,
+    val needsAuth: Boolean,
+)
+
+data class McpTestResult(val ok: Boolean, val tools: List<String>, val error: String?, val needsOAuth: Boolean)

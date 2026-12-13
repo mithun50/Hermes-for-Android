@@ -55,3 +55,9 @@ History stores the message as `text\n@image:<path>`. A text-only main model need
 with `operation:"rename", payload:{title}` or `operation:"delete", payload:{}`. Take
 `revision`/`execution_generation` from `session.resume {session_id, omit_messages:true}` right
 before; the legacy `session.title` / `session.delete` are refused on this socket.
+
+## MCP servers
+`mcp.servers.list` (config: name, url|command+args, enabled, transport), `mcp.servers.status`
+(cached: status, tools — never connects), `mcp.servers.add {name, config:{url | command, args},
+bearer_token?}`, `mcp.servers.remove {name}`, `mcp.servers.test {name, refresh}` → `{ok, tools[], error,
+oauth_needed}`. All work on the token socket (legacy dispatch).
