@@ -91,21 +91,30 @@ jobs:
         with:
           subject-path: out/*
       - name: Release notes
+        # docs/releases/<version>.md (hand-written, optional) + download table + CHANGELOG section.
         run: |
           {
-            echo "## Download"
+            if [ -f "docs/releases/$VERSION.md" ]; then
+              sed '1{/^# /d}' "docs/releases/$VERSION.md"   # the release title already says it
+              echo
+            fi
+            echo "## Downloads"
             echo "| File | For |"
             echo "|---|---|"
             echo "| \`hermes-android-$VERSION-arm64-v8a.apk\` | **Most phones** (64-bit ARM), smallest |"
             echo "| \`hermes-android-$VERSION-universal.apk\` | Any device, if unsure |"
-            echo "| \`hermes-android-$VERSION-x86_64.apk\` | Emulators / x86 Chromebooks |"
+            echo "| \`hermes-android-$VERSION-x86_64.apk\` | Emulators, x86 Chromebooks |"
             echo "| \`hermes-android-$VERSION.aab\` | App bundle (stores, \`bundletool\`) |"
             echo
             echo "Install over adb: \`adb install -r hermes-android-$VERSION-arm64-v8a.apk\`"
             echo
             echo "Signing certificate SHA-256: \`$CERT_SHA256\` · checksums in \`SHA256SUMS\` · build provenance attested."
             echo
+            echo "<details><summary>Full changelog</summary>"
+            echo
             python3 -I scripts/release_notes.py "$VERSION"
+            echo
+            echo "</details>"
           } > notes.md
       - name: Publish
         env:

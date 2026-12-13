@@ -10,11 +10,14 @@ Date-based: **`vYYYY.MM.DD[.N][-beta[.M]]`**, e.g. `v2026.12.13-beta`, `v2026.12
 ## App release (automatic)
 1. Move the **Unreleased** notes in `CHANGELOG.md` under a `## YYYY.MM.DD[-beta]` heading; commit to `develop`,
    merge to `main`.
-2. Tag and push:
+2. Optional but recommended: write user-facing notes in `docs/releases/<version>.md` (highlights, install,
+   known issues; see `docs/releases/2026.12.13-beta.md`). The release page shows them first, then the download
+   table, then the full changelog section (collapsed).
+3. Tag and push:
    ```sh
    git tag v2026.12.13-beta && git push origin v2026.12.13-beta
    ```
-3. `release.yml` runs tests, builds and signs, verifies signatures, and publishes a GitHub release with:
+4. `release.yml` runs tests, builds and signs, verifies signatures, and publishes a GitHub release with:
    - `hermes-android-<ver>-arm64-v8a.apk`: most phones
    - `hermes-android-<ver>-universal.apk`: any device
    - `hermes-android-<ver>-x86_64.apk`: emulators / x86
