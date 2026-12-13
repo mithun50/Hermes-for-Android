@@ -34,7 +34,7 @@ sealed interface Route : NavKey {
     data object Logs : Route
     data object Settings : Route
     data object Sessions : Route
-    data class Chat(val sessionId: String?) : Route
+    data class Chat(val sessionId: String?, val prefill: String? = null) : Route
     data object ModelSetup : Route
     data object FullSetup : Route
     data object PhoneTools : Route
@@ -43,11 +43,19 @@ sealed interface Route : NavKey {
 }
 
 @Composable
-fun HermesNav(app: HermesApp) {
+fun HermesNav(app: HermesApp, shared: String? = null, onShareConsumed: () -> Unit = {}) {
     val start: Route = if (app.runtime.bootstrapper.isInstalled()) Route.Home else Route.Setup
     val backStack = remember { mutableStateListOf<NavKey>(start) }
     fun go(r: Route) = backStack.add(r)
     fun back() { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+
+    // Shared text opens a fresh chat with it pre-filled (Hermes must be installed).
+    androidx.compose.runtime.LaunchedEffect(shared) {
+        if (shared != null && app.runtime.bootstrapper.isInstalled()) {
+            backStack.add(Route.Chat(null, prefill = shared))
+            onShareConsumed()
+        }
+    }
 
     val forward = slideInHorizontally(tween(300)) { it / 3 } + fadeIn(tween(300)) togetherWith
         slideOutHorizontally(tween(300)) { -it / 6 } + fadeOut(tween(200))
@@ -105,7 +113,7 @@ fun HermesNav(app: HermesApp) {
             entry<Route.Sessions> {
                 SessionsScreen(app, onOpen = { go(Route.Chat(it)) }, onNew = { go(Route.Chat(null)) }, onBack = ::back)
             }
-            entry<Route.Chat> { r -> ChatScreen(app, r.sessionId, onBack = ::back, onModelSetup = { go(Route.ModelSetup) }) }
+            entry<Route.Chat> { r -> ChatScreen(app, r.sessionId, onBack = ::back, onModelSetup = { go(Route.ModelSetup) }, prefill = r.prefill) }
             entry<Route.Terminal> { TerminalScreen(app, onBack = ::back) }
             entry<Route.Logs> { LogsScreen(app, onBack = ::back) }
             entry<Route.Settings> {

@@ -69,7 +69,7 @@ import io.github.mithun50.hermes.gateway.ConnectionState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSetup: () -> Unit = {}) {
+fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSetup: () -> Unit = {}, prefill: String? = null) {
     val vm: ChatViewModel = viewModel(
         key = "chat-${sessionId ?: "new"}",
         factory = viewModelFactory { initializer { ChatViewModel(app.gateway, sessionId) } },
@@ -78,7 +78,9 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
     val loading by vm.loading.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val conn by app.gateway.state.collectAsStateWithLifecycle()
-    var input by rememberSaveable { mutableStateOf("") }
+    var input by rememberSaveable { mutableStateOf(prefill.orEmpty()) }
+    val speaker = remember { Speaker(ctxForTts(app)) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
     val list = rememberLazyListState()
     val images by vm.images.collectAsStateWithLifecycle()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -153,7 +155,7 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                     items(state.items.filter(::worthShowing), key = { it.key }) { item ->
                         when (item) {
                             is ChatItem.User -> UserBubble(item)
-                            is ChatItem.Assistant -> AssistantBubble(item, onModelSetup)
+                            is ChatItem.Assistant -> AssistantBubble(item, onModelSetup, speaker)
                             is ChatItem.Tool -> ToolRow(item)
                             is ChatItem.Approval -> ApprovalCard(item) { vm.answerApproval(item, it) }
                             is ChatItem.Clarify -> ClarifyCard(item) { vm.answerClarify(item, it) }
@@ -273,7 +275,7 @@ private fun worthShowing(item: ChatItem): Boolean =
 private const val NO_PROVIDER = "not connected to any AI provider"
 
 @Composable
-private fun AssistantBubble(item: ChatItem.Assistant, onModelSetup: () -> Unit) {
+private fun AssistantBubble(item: ChatItem.Assistant, onModelSetup: () -> Unit, speaker: Speaker) {
     var showReasoning by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().animateContentSize()) {
         if (item.reasoning.isNotBlank()) {
@@ -301,6 +303,15 @@ private fun AssistantBubble(item: ChatItem.Assistant, onModelSetup: () -> Unit) 
         when {
             item.text.isBlank() && item.streaming -> io.github.mithun50.hermes.ui.components.TypingDots(Modifier.padding(vertical = 8.dp))
             item.text.isNotBlank() -> SelectionContainer { Markdown(item.text.trim()) }
+        }
+        if (!item.streaming && item.text.isNotBlank() && !item.text.contains(NO_PROVIDER)) {
+            val speaking = speaker.speakingKey == item.key
+            Text(
+                if (speaking) "■ Stop" else "🔊 Read aloud",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { if (speaking) speaker.stop() else speaker.speak(item.key, item.text) }.padding(top = 6.dp),
+            )
         }
         if (item.text.contains(NO_PROVIDER)) {
             Button(onClick = onModelSetup, modifier = Modifier.padding(top = 8.dp)) { Text("Connect a model") }
@@ -449,3 +460,37 @@ private suspend fun loadForUpload(ctx: android.content.Context, uri: android.net
         bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
         out.toByteArray() to bmp
     }
+
+private fun ctxForTts(app: HermesApp): android.content.Context = app.applicationContext
+
+/** On-device text-to-speech for reading replies; strips markdown symbols so they aren't read out. */
+class Speaker(context: android.content.Context) {
+    var speakingKey by mutableStateOf<String?>(null)
+        private set
+    private var ready = false
+    private val tts = android.speech.tts.TextToSpeech(context) { ready = it == android.speech.tts.TextToSpeech.SUCCESS }.apply {
+        setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(id: String?) = Unit
+            override fun onDone(id: String?) { if (speakingKey == id) speakingKey = null }
+            @Deprecated("Deprecated in Java")
+            override fun onError(id: String?) { if (speakingKey == id) speakingKey = null }
+        })
+    }
+
+    fun speak(key: String, markdown: String) {
+        if (!ready) return
+        val plain = markdown
+            .replace(Regex("```[\\s\\S]*?```"), " code block. ")
+            .replace(Regex("[*_`#>|]"), "")
+            .replace(Regex("\\[(.*?)]\\((.*?)\\)"), "$1")
+        speakingKey = key
+        tts.speak(plain.take(3900), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, key)
+    }
+
+    fun stop() {
+        tts.stop()
+        speakingKey = null
+    }
+
+    fun shutdown() = tts.shutdown()
+}
