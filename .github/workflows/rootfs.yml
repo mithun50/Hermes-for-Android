@@ -37,7 +37,7 @@ jobs:
       - name: Build layers
         run: sudo WORK=/mnt/hfa rootfs/build.sh dist
       - name: Smoke test under proot
-        run: rootfs/smoke.sh dist ${{ matrix.arch }}
+        run: sudo rootfs/smoke.sh dist ${{ matrix.arch }}
       - uses: actions/upload-artifact@v7
         with:
           name: rootfs-${{ matrix.arch }}
