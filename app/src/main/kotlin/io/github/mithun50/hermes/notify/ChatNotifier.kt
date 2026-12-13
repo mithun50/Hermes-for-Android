@@ -49,7 +49,9 @@ class ChatNotifier(private val app: Application, private val gateway: HermesGate
         scope.launch { gateway.events.collect { onEvent(it) } }
     }
 
-    private fun allowed() = ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    /** POST_NOTIFICATIONS only exists on Android 13+; before that, notifications are always allowed. */
+    private fun allowed() = android.os.Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun onEvent(e: GatewayEvent) {
         val sid = e.sessionId ?: return

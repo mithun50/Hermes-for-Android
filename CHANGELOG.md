@@ -48,6 +48,10 @@
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Android 10–11 crash paths in phone tools: `vibrate` (VibratorManager is API 31) and
+  `location` (getCurrentLocation is API 30) now fall back on older Android (found by lint).
+- Android 10–12: reply/approval notifications were never shown (POST_NOTIFICATIONS check).
+- Wake lock now has a 12 h safety timeout.
 - Chat history showed raw `@image:/root/...` paths; now "📎 1 attachment".
 - Text-only model couldn't see photos (no vision model configured).
 - Job times were raw UTC; now local ("today 22:33").
@@ -58,3 +62,8 @@
 - Chats list empty for chats without a stored reply.
 - OpenRouter keys rejected by `model.save_key`.
 - Idle infinite animation redrawing the home screen.
+
+## Known issues
+- `libtermux.so` (Termux terminal-emulator v0.118.3) is not 16 KB page-aligned; needs an
+  updated build before targeting 16 KB-page devices.
+- First REST call after a gateway start takes ~20 s on a phone (dashboard mounts lazily).

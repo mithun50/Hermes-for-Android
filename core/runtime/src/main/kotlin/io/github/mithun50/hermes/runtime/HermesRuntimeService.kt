@@ -125,7 +125,7 @@ class HermesRuntimeService : LifecycleService() {
         if (wakeLock?.isHeld == true) return
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hermes:runtime")
-            .apply { setReferenceCounted(false); acquire() }
+            .apply { setReferenceCounted(false); acquire(WAKE_LOCK_MAX_MS) }
     }
 
     override fun onDestroy() {
@@ -135,6 +135,9 @@ class HermesRuntimeService : LifecycleService() {
 
     companion object {
         const val CHANNEL_ID = "runtime"
+
+        /** Safety cap; re-acquired on every (re)start of the service. */
+        private const val WAKE_LOCK_MAX_MS = 12L * 60 * 60 * 1000
         const val NOTIFICATION_ID = 1
         const val ACTION_START = "io.github.mithun50.hermes.action.START"
         const val ACTION_STOP = "io.github.mithun50.hermes.action.STOP"

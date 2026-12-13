@@ -219,7 +219,12 @@ class PhoneTools(private val context: Context, private val isEnabled: (String) -
     }
 
     private fun vibrate(ms: Int): PhoneToolResult {
-        val v = context.getSystemService(VibratorManager::class.java).defaultVibrator
+        val v = if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(VibratorManager::class.java).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(android.os.Vibrator::class.java)
+        }
         v.vibrate(VibrationEffect.createOneShot(ms.toLong(), VibrationEffect.DEFAULT_AMPLITUDE))
         return ok("Vibrated ${ms}ms.")
     }
@@ -258,16 +263,28 @@ class PhoneTools(private val context: Context, private val isEnabled: (String) -
         return if (text.isNullOrEmpty()) ok("(clipboard is empty)") else ok(text)
     }
 
+    @android.annotation.SuppressLint("MissingPermission") // checked at the top of the function
     private fun location(): PhoneToolResult {
         val lm = context.getSystemService(LocationManager::class.java)
         val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
             ?: return err("Location is turned off on this phone.")
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return err("Location permission not granted.")
+        }
         val got = AtomicReference<Location?>()
         val latch = CountDownLatch(1)
-        val cancel = CancellationSignal()
-        lm.getCurrentLocation(provider, cancel, context.mainExecutor) { got.set(it); latch.countDown() }
-        if (!latch.await(30, TimeUnit.SECONDS)) cancel.cancel()
+        if (Build.VERSION.SDK_INT >= 30) {
+            val cancel = CancellationSignal()
+            lm.getCurrentLocation(provider, cancel, context.mainExecutor) { got.set(it); latch.countDown() }
+            if (!latch.await(30, TimeUnit.SECONDS)) cancel.cancel()
+        } else {
+            @Suppress("DEPRECATION")
+            lm.requestSingleUpdate(provider, { got.set(it); latch.countDown() }, android.os.Looper.getMainLooper())
+            latch.await(30, TimeUnit.SECONDS)
+        }
         val loc = got.get() ?: lm.getLastKnownLocation(provider)
             ?: return err("Couldn't get a location fix (Android may block location while Hermes is in the background).")
         return ok(
