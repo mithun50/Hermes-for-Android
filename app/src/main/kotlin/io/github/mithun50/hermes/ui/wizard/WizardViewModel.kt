@@ -38,8 +38,9 @@ class WizardViewModel(private val app: HermesApp, val steps: List<Step>) : ViewM
             envPresent = runCatching { app.runtime.envKeys() }.getOrDefault(emptySet())
             val start = mutableMapOf<String, String>()
             for (s in steps) for (f in s.fields) {
-                val current = (f.target as? Target.Config)?.let { cfg?.dotted(it.key) }
-                    ?: (f.target as? Target.File)?.let { readFile(it.relPath) }
+                // An empty config value means "unset": let the field's default (e.g. the phone's timezone) apply.
+                val current = ((f.target as? Target.Config)?.let { cfg?.dotted(it.key) }
+                    ?: (f.target as? Target.File)?.let { readFile(it.relPath) })?.takeIf { it.isNotEmpty() }
                 start[f.id] = current ?: when (f) {
                     is Field.Choice -> f.default ?: f.options.firstOrNull()?.value.orEmpty()
                     is Field.Toggle -> f.default.toString()

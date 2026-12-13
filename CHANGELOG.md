@@ -20,8 +20,11 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Delayed reminder: "in 2 minutes notify me…" delivered a real phone notification.
+- Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Wizard kept an empty config value over the field default (timezone was saved as '').
 - Approval buttons looked disabled (low-contrast card); now clear primary/tonal/deny styles.
 - App showed "Stopped" after Android killed it although Hermes was meant to run.
 - Start while running restarted the gateway.
