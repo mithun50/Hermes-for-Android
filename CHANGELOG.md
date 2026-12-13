@@ -17,7 +17,12 @@
 - Optional on-phone Chromium for Hermes' browser tool.
 - Redesigned UI: status card, setup checklist, tiles, animated transitions.
 
+### Verified on device (Android 15, arm64)
+- Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
+  (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+
 ### Fixed (found testing on a real phone)
+- Approval buttons looked disabled (low-contrast card); now clear primary/tonal/deny styles.
 - App showed "Stopped" after Android killed it although Hermes was meant to run.
 - Start while running restarted the gateway.
 - Chats list empty for chats without a stored reply.

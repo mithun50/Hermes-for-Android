@@ -287,19 +287,43 @@ private fun EmptyChat(enabled: Boolean, onSuggest: (String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ApprovalCard(item: ChatItem.Approval, onChoice: (String) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-        Column(Modifier.padding(14.dp)) {
-            Text("Hermes wants to run", style = MaterialTheme.typography.labelLarge)
-            Text(item.command, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
-            item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (item.resolved == null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val pending = item.resolved == null
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (pending) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (pending) "Hermes wants to run" else "Hermes asked to run",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (pending) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Text(item.command, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+            }
+            item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (pending) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     item.choices.forEach { c ->
-                        OutlinedButton(onClick = { onChoice(c) }) { Text(choiceLabel(c)) }
+                        when (c) {
+                            "deny" -> OutlinedButton(
+                                onClick = { onChoice(c) },
+                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            ) { Text(choiceLabel(c)) }
+                            "once" -> Button(onClick = { onChoice(c) }) { Text(choiceLabel(c)) }
+                            else -> androidx.compose.material3.FilledTonalButton(onClick = { onChoice(c) }) { Text(choiceLabel(c)) }
+                        }
                     }
                 }
             } else {
-                Text("→ ${choiceLabel(item.resolved.orEmpty())}", style = MaterialTheme.typography.labelMedium)
+                val denied = item.resolved == "deny"
+                Text(
+                    if (denied) "✕ Denied" else "✓ ${choiceLabel(item.resolved.orEmpty())}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (denied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
