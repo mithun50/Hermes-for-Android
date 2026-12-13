@@ -58,3 +58,9 @@ The app never edits `config.yaml` by hand. Batches go through Hermes' own
 `hermes_cli.config.set_config_value` in one Python process (`HermesRuntime.configSet`),
 which validates keys, coerces types and routes `UPPER_SNAKE` keys to `.env`. Secrets the
 app collects go to `.env` via the Rust editor (comments preserved, atomic, 0600).
+
+## Memory & personality
+Built-in memory is plain files in app storage, edited directly by the app (no API):
+`~/.hermes/memories/USER.md` (about the user), `MEMORY.md` (agent notes), entries joined by
+`"\n§\n"` (Hermes' `ENTRY_DELIMITER`), and `~/.hermes/SOUL.md` (identity; Hermes re-seeds
+the default when the file is missing). New sessions pick up changes.

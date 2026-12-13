@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Memory & personality screen: what Hermes knows about you (USER.md), its own notes
+  (MEMORY.md) entry by entry with add/forget, and a SOUL.md editor with restore-default.
 - Agent screen: Skills (grouped, on/off) and Scheduled jobs (create, pause/resume,
   run now, delete) with times shown in the phone's timezone.
 - Gateway client: authenticated REST helper for dashboard routes (loopback cleartext only).
@@ -23,6 +25,7 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Memory added in-app was used by Hermes in a new chat; forgetting it removed the file.
 - Scheduled job created in-app, "Run now" delivered its phone notification, deleted in-app.
 - Delayed reminder: "in 2 minutes notify me…" delivered a real phone notification.
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.

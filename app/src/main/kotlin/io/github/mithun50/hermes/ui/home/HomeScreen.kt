@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -86,6 +87,7 @@ fun HomeScreen(
     onFullSetup: () -> Unit,
     onPhoneTools: () -> Unit = {},
     onManage: () -> Unit = {},
+    onMemory: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val state by app.runtime.gateway.collectAsStateWithLifecycle()
@@ -182,7 +184,11 @@ fun HomeScreen(
                 Tile(Icons.Default.Star, "Skills & jobs", Modifier.weight(1f), enabled = phase == Phase.Running, onClick = onManage)
                 Tile(Icons.Default.Settings, "Settings", Modifier.weight(1f), onClick = onSettings)
             }
-            androidx.compose.material3.TextButton(onClick = onLogs) { Text("View logs") }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile(Icons.Default.Favorite, "Memory", Modifier.weight(1f), enabled = app.runtime.bootstrapper.isInstalled(), onClick = onMemory)
+                Tile(Icons.Default.Info, "Logs", Modifier.weight(1f), onClick = onLogs)
+                Spacer(Modifier.weight(1f))
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
