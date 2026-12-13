@@ -71,3 +71,8 @@ only while no activity is visible, posts "Hermes replied" (tap → `MainActivity
 `open_session`) and approval requests whose actions go to `ApprovalReceiver` →
 `approval.respond`. `approval.settled`/`cancelled` clear them. Channels: `replies`,
 `approvals` (high importance), plus `runtime` (foreground service) and `agent` (phone tools).
+
+## Backup format
+`HFABK1` | salt(16) | iv(12) | AES-256-GCM(zip of ~/.hermes). Key: PBKDF2-HMAC-SHA256, 210 000
+iterations. Skips caches, logs, locks, sockets and the app's `.hfa-*` markers. Restore unpacks to
+`files/home/.hermes-restore`, stops Hermes, swaps folders, restarts.

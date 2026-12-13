@@ -66,6 +66,9 @@ fun SettingsScreen(app: HermesApp, onBack: () -> Unit, onModelSetup: () -> Unit,
             Toggle("Keep CPU awake while running", prefs.wakeLock) { v -> scope.launch { app.settings.setWakeLock(v) } }
             HorizontalDivider()
 
+            io.github.mithun50.hermes.backup.BackupSection(app) { message = it }
+            HorizontalDivider()
+
             Text("On-phone web browser", style = MaterialTheme.typography.titleMedium)
             var browserBusy by remember { mutableStateOf(false) }
             var hasBrowser by remember { mutableStateOf(app.runtime.browserInstalled()) }
