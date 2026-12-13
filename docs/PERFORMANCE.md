@@ -1,0 +1,28 @@
+# Performance notes (measured on device)
+
+Device: Nothing A001, Android 15, arm64. Model: OpenRouter `nvidia/nemotron-3-ultra-550b-a55b:free`.
+
+## Where a reply's time goes
+Telegram "what is my battery level?" (from `agent.log`):
+
+| Step | Cold (first msg after start) | Warm |
+|---|---|---|
+| Inbound → agent turn starts | **~30 s** | 1.8 s |
+| Model call (≈13K prompt tokens) | 9.0 s + 4.7 s (tool round) | 11.0 s |
+| Tool (`phone_status`) | 0.2 s | – |
+| Total | 49 s | 13.4 s |
+
+Same model with a 2-token prompt answers in ~2 s: the per-call cost is the ~13K-token prompt
+(system prompt + tool schemas; `tools.deferral` already defers 17 tools) on a free, shared queue.
+
+## Experiments
+- `import run_agent` cold under proot: 11–13 s with `PROOT_NO_SECCOMP=1`, ~10.3 s with seccomp
+  acceleration (works on this kernel). Small win; needs a crash fallback before enabling.
+- Precompiling `/opt/hermes/src` (`compileall --invalidation-mode unchecked-hash`): no measurable
+  change (10.9 s), +92 MB. Not adopted. (`PYTHONDONTWRITEBYTECODE=1` stays.)
+
+## Levers, biggest first
+1. Faster model / provider (paid or local) — dominates warm latency.
+2. Fewer enabled toolsets → smaller prompt every call (Agent → Tools).
+3. Avoid cold turns: keep Hermes running (foreground service) — restarts cost ~30 s on the next message.
+4. Seccomp acceleration with automatic fallback (≈10–20 % on CPU/syscall-heavy work).

@@ -90,6 +90,9 @@
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Keyboard stayed open after leaving the Terminal: the IME is now hidden on every screen change.
+- Hermes rejected Android's legacy zone id `Asia/Calcutta` and fell back to UTC: the app now
+  sends canonical ids (`Asia/Kolkata`), and the rootfs adds `tzdata-legacy`.
 - Screens opened right after Hermes (re)started showed `HTTP 503 gateway_not_ready`; REST
   now waits (up to 90 s) on not-ready / connection refused — safe since nothing was handled.
 - Usage chart drew a single day as one full-width block; now fixed daily slots ending today.

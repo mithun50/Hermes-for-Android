@@ -17,6 +17,7 @@ android {
 kotlin { jvmToolchain(25); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    testImplementation(libs.junit)
     api(project(":core:ffi"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.serialization.json)

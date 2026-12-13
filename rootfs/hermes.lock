@@ -9,4 +9,4 @@ DEBIAN_MIRROR=http://deb.debian.org/debian
 # uv extras installed from Hermes' own uv.lock (exact pins).
 HERMES_EXTRAS="termux web mcp acp cron"
 # Debian packages in the base layer (tools Hermes' terminal/file tools shell out to).
-BASE_PACKAGES="ca-certificates bash coreutils findutils grep sed gawk procps less curl wget git openssh-client ripgrep jq unzip xz-utils zstd file tzdata"
+BASE_PACKAGES="ca-certificates bash coreutils findutils grep sed gawk procps less curl wget git openssh-client ripgrep jq unzip xz-utils zstd file tzdata tzdata-legacy"

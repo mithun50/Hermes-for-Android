@@ -157,7 +157,7 @@ class PhoneTools(private val context: Context, private val isEnabled: (String) -
             put("metered", caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false)
             put("storage_free_gb", "%.1f".format(fs.availableBytes / 1e9).toDouble())
             put("local_time", ZonedDateTime.now().toString())
-            put("timezone", java.util.TimeZone.getDefault().id)
+            put("timezone", Zones.device())
             put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
             put("android", Build.VERSION.RELEASE)
             put("locale", Locale.getDefault().toLanguageTag())

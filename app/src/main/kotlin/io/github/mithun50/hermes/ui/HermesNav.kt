@@ -82,6 +82,15 @@ fun HermesNav(
         slideOutHorizontally(tween(300)) { -it / 6 } + fadeOut(tween(200))
     val backward = slideInHorizontally(tween(300)) { -it / 6 } + fadeIn(tween(300)) togetherWith
         slideOutHorizontally(tween(300)) { it / 3 } + fadeOut(tween(200))
+    // Leaving a screen must close its keyboard. Compose fields do this themselves, but the
+    // terminal is a classic View whose IME stays up after navigating away — hide it here.
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    val top = backStack.lastOrNull()
+    androidx.compose.runtime.LaunchedEffect(top) {
+        val imm = rootView.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        imm?.hideSoftInputFromWindow(rootView.windowToken, 0)
+        rootView.findFocus()?.clearFocus()
+    }
     NavDisplay(
         backStack = backStack,
         onBack = { back() },

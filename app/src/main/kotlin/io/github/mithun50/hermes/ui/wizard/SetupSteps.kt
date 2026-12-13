@@ -1,6 +1,5 @@
 package io.github.mithun50.hermes.ui.wizard
 
-import java.time.ZoneId
 
 /**
  * Everything `hermes setup` asks (hermes_cli/setup*.py), adapted for a phone:
@@ -229,7 +228,7 @@ object SetupSteps {
         listOf(
             Field.Toggle("mem", "Remember things across chats", default = true, target = Target.Config("memory.memory_enabled")),
             Field.Toggle("mem_user", "Keep a profile of you (preferences, context)", default = true, target = Target.Config("memory.user_profile_enabled")),
-            Field.Text("tz", "Timezone", default = ZoneId.systemDefault().id, target = Target.Config("timezone"),
+            Field.Text("tz", "Timezone", default = io.github.mithun50.hermes.phone.Zones.device(), target = Target.Config("timezone"),
                 help = "Taken from your phone. Used for reminders and scheduled tasks."),
         ),
         autoWrite = setOf("tz"),
