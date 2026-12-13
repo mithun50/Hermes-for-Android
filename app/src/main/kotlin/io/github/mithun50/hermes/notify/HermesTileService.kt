@@ -46,10 +46,14 @@ class HermesTileService : TileService() {
                 android.app.PendingIntent.getActivity(this, 7, intent, android.app.PendingIntent.FLAG_IMMUTABLE),
             )
         } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
+            startActivityAndCollapseLegacy(intent)
         }
     }
+
+    /** The only option before Android 14; the PendingIntent overload doesn't exist there. */
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
+    @Suppress("DEPRECATION")
+    private fun startActivityAndCollapseLegacy(intent: android.content.Intent) = startActivityAndCollapse(intent)
 
     private fun render(st: ServiceState) {
         val tile = qsTile ?: return
@@ -61,7 +65,7 @@ class HermesTileService : TileService() {
         }
         tile.state = if (app.runtime.bootstrapper.isInstalled()) state else Tile.STATE_UNAVAILABLE
         tile.label = "Hermes"
-        if (android.os.Build.VERSION.SDK_INT >= 29) tile.subtitle = sub
+        tile.subtitle = sub
         tile.updateTile()
     }
 }

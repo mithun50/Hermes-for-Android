@@ -75,6 +75,8 @@
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Debug-only DevReceiver was exported without a permission; now requires `DUMP`
+  (adb shell has it, other apps don't).
 - Android 10–11 crash paths in phone tools: `vibrate` (VibratorManager is API 31) and
   `location` (getCurrentLocation is API 30) now fall back on older Android (found by lint).
 - Android 10–12: reply/approval notifications were never shown (POST_NOTIFICATIONS check).
