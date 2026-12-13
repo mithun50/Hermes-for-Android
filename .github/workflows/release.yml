@@ -58,12 +58,12 @@ jobs:
             "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing.properties
       - uses: gradle/actions/setup-gradle@v6
       - name: Test
-        run: ./gradlew --console=plain testDebugUnitTest
+        run: scripts/gradle-ci.sh testDebugUnitTest
       # AGP can't build ABI splits and a bundle in one run, hence two invocations.
       - name: APKs (per-ABI + universal)
-        run: ./gradlew --console=plain -PhfaVersion="$GITHUB_REF_NAME" assembleRelease
+        run: scripts/gradle-ci.sh -PhfaVersion="$GITHUB_REF_NAME" assembleRelease
       - name: App bundle
-        run: ./gradlew --console=plain -PhfaVersion="$GITHUB_REF_NAME" bundleRelease
+        run: scripts/gradle-ci.sh -PhfaVersion="$GITHUB_REF_NAME" bundleRelease
       - name: Collect, verify signatures, checksums
         run: |
           rm -f release.jks signing.properties

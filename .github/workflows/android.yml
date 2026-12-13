@@ -54,7 +54,7 @@ jobs:
       - name: Fetch proot (sha256-pinned)
         run: python3 -I scripts/fetch_proot.py
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew --console=plain lint testDebugUnitTest assembleRelease
+      - run: scripts/gradle-ci.sh lint testDebugUnitTest assembleRelease
       - name: Size gate
         run: |
           apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
