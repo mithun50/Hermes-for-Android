@@ -1,7 +1,6 @@
 pluginManagement {
     repositories {
-        // Only Android/Google artifacts come from Google's repo; everything else (e.g. the Kotlin
-        // plugins) from Maven Central first. Avoids flaky "plugin was not found" in CI.
+        // Only Android/Google artifacts come from Google's repo; everything else from Maven Central.
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -9,6 +8,8 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        // Google's mirror of Maven Central first: Maven Central rate-limits shared CI IPs (HTTP 429).
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") { name = "MavenCentralMirror" }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -24,6 +25,8 @@ dependencyResolutionManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        // Google's mirror of Maven Central first: Maven Central rate-limits shared CI IPs (HTTP 429).
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") { name = "MavenCentralMirror" }
         mavenCentral()
         maven("https://jitpack.io") {
             content { includeGroup("com.github.termux.termux-app") }

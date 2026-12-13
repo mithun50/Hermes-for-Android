@@ -17,6 +17,8 @@ concurrency:
 
 env:
   NDK_VERSION: 28.2.13676358
+  # More patient repository retries: shared runner IPs get HTTP 429 from Maven repositories.
+  GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=8 -Dorg.gradle.internal.repository.initial.backoff=2000
 
 jobs:
   release:
