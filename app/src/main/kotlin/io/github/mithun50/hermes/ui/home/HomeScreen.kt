@@ -145,6 +145,12 @@ fun HomeScreen(
             Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            app.servers.activeProfile()?.let { remote ->
+                androidx.compose.material3.AssistChip(
+                    onClick = onSettings,
+                    label = { Text("Chatting with ${remote.name} · ${if (conn == ConnectionState.Connected) "connected" else "connecting…"}") },
+                )
+            }
             StatusCard(phase, state, onStart = ::start, onStop = { HermesRuntimeService.stop(ctx) }, onChats = onChats, ready = providerReady == true)
 
             val checklistDone = phase == Phase.Running && providerReady == true && batteryOk && notifOk
@@ -175,7 +181,7 @@ fun HomeScreen(
             if (sigkills > 0) PhantomKillerCard(sigkills)
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile(Icons.AutoMirrored.Filled.List, "Chats", Modifier.weight(1f), enabled = phase == Phase.Running, onClick = onChats)
+                Tile(Icons.AutoMirrored.Filled.List, "Chats", Modifier.weight(1f), enabled = phase == Phase.Running || app.usingRemote, onClick = onChats)
                 Tile(Icons.Default.Phone, "Phone tools", Modifier.weight(1f), onClick = onPhoneTools)
                 Tile(Icons.Default.Create, "Setup", Modifier.weight(1f), enabled = phase == Phase.Running, onClick = onFullSetup)
             }

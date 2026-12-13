@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain HTTP only to the on-device Hermes gateway (loopback). Everything else stays HTTPS-only. -->
+<!--
+  Plain HTTP is needed for the on-device gateway (127.0.0.1) and for self-hosted Hermes on a
+  LAN / Tailscale address. Android can't express "private IPs only" here, so the app enforces it
+  itself: ServerUrls.normalise() refuses http:// to public hosts.
+-->
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="false">localhost</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Remote servers: save Hermes gateways on a PC/VPS (address + session token, token
+  encrypted with an Android Keystore key), Test connection (real WS handshake), switch the
+  active server; chats/skills/jobs follow it. Plain http only for LAN/loopback/Tailscale.
 - Background notifications: "Hermes replied" (tap opens that chat) and approval requests
   with Allow once / Deny actions, shown only while the app isn't visible; cleared when settled.
 - Share to Hermes: "Ask Hermes" in Android's share sheet opens a new chat pre-filled
@@ -35,6 +38,8 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Remote profile (loopback): Test connection ✓, switched, chats listed through it, token
+  not stored in plaintext; switched back and removed.
 - Approval answered from the notification shade (Deny) while the app was in the background;
   the reply arrived as a notification and opened the right chat.
 - Shared link → new chat → Hermes extracted and summarised the page; reply read aloud.

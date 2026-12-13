@@ -36,9 +36,23 @@ class HermesApp : Application() {
     val settings: RuntimeSettings by lazy { RuntimeSettings(this) }
     val terminalHost: TerminalHost by lazy { TerminalHost(this, runtime.paths) }
 
-    /** Client for the on-device gateway. Remote servers plug in here later with their own Endpoint. */
+    val servers: io.github.mithun50.hermes.servers.ServerStore by lazy { io.github.mithun50.hermes.servers.ServerStore(this) }
+
+    /** True when chats go to a Hermes elsewhere instead of the one on this phone. */
+    val usingRemote: Boolean get() = servers.activeProfile() != null
+
+    /** Client for the active server: this phone's gateway, or a saved remote profile. */
     val gateway: HermesGateway by lazy {
-        HermesGateway(appScope, endpoint = { localEndpoint() }, clientVersion = BuildConfig.VERSION_NAME)
+        HermesGateway(appScope, endpoint = { activeEndpoint() }, clientVersion = BuildConfig.VERSION_NAME)
+    }
+
+    private fun activeEndpoint(): Endpoint? = servers.activeProfile()
+        ?.let { io.github.mithun50.hermes.servers.ServerUrls.endpoint(it.url, it.token) }
+        ?: localEndpoint()
+
+    fun switchServer(id: String) {
+        servers.setActive(id)
+        gateway.restart()
     }
 
     private fun localEndpoint(): Endpoint? {

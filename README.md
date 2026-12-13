@@ -24,6 +24,14 @@ More: [Architecture](docs/ARCHITECTURE.md) · [Gateway protocol notes](docs/GATE
 - Guided setup: AI model (49 providers, OpenRouter free models), plus everything `hermes setup` asks — messaging apps (Telegram, Discord, Slack, …), web search, voice, memory, personality.
 - Phone tools Hermes can use: notifications, speech, location, clipboard, apps, flashlight…
 - Optional on-phone Chromium for real web browsing.
+- Photos and voice input in chat, read-aloud replies, share-to-Hermes, background
+  notifications with approve/deny.
+- Skills and scheduled jobs, memory and SOUL.md editing.
+- Connect to a Hermes on your PC/server instead of the phone (Settings → Servers).
+
+### Using a Hermes on another computer
+Run `hermes gateway run` there with `gateway.api_port` set, expose it on your LAN/Tailscale
+(or behind HTTPS), and copy the `HERMES_DASHBOARD_SESSION_TOKEN` into Settings → Servers.
 
 ## Build
 
