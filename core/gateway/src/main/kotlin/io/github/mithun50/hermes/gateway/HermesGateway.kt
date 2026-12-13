@@ -503,7 +503,7 @@ class HermesGateway(
         return when {
             live == null -> "Saved."
             live.bool("applied") == false -> "Saved. Restart Hermes to apply."
-            else -> "Saved — ${live.str("state") ?: "applied"}${live.str("detail")?.let { ": $it" }.orEmpty()}"
+            else -> "Saved, ${live.str("state") ?: "applied"}${live.str("detail")?.let { ": $it" }.orEmpty()}"
         }
     }
 

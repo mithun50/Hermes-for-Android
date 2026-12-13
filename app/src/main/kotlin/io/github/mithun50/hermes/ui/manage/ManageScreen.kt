@@ -385,7 +385,7 @@ private fun McpTab(app: HermesApp, reload: Int) {
                                     { r ->
                                         when {
                                             r.ok -> "${s.name}: ${r.tools.size} tools\n" + r.tools.take(20).joinToString(", ")
-                                            r.needsOAuth -> "${s.name} needs you to sign in (OAuth) — do it from a computer with `hermes mcp`."
+                                            r.needsOAuth -> "${s.name} needs you to sign in (OAuth). Do it from a computer with `hermes mcp`."
                                             else -> "${s.name} failed: ${r.error ?: "unknown error"}"
                                         }
                                     },

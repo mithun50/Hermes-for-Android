@@ -1,4 +1,4 @@
-# AGENTS.md — guide for AI coding agents (and humans in a hurry)
+# AGENTS.md: guide for AI coding agents (and humans in a hurry)
 
 Hermes for Android runs [Hermes Agent](https://github.com/NousResearch/hermes-agent) on a phone
 inside a proot Linux userland, plus a native Compose client. Read [README](README.md) and
@@ -23,7 +23,7 @@ python3 -I scripts/fetch_proot.py            # once: proot binaries (sha256-pinn
 ./gradlew testDebugUnitTest lintDebug        # Kotlin tests + lint (0 errors required)
 ./gradlew assembleDebug                      # debug APKs (app/build/outputs/apk/debug)
 ./gradlew assembleRelease -PhfaVersion=v2026.12.13-beta   # release APKs (per-ABI + universal)
-./gradlew bundleRelease   -PhfaVersion=v2026.12.13-beta   # AAB — separate run (AGP limitation)
+./gradlew bundleRelease   -PhfaVersion=v2026.12.13-beta   # AAB: separate run (AGP limitation)
 ```
 On-device testing (debug build, adb): [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
@@ -34,7 +34,7 @@ On-device testing (debug build, adb): [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
   editing its files with regexes or scraping terminal output.
 - **Secrets**: never log, commit or echo API keys/tokens. `.env` writes go through `env_set` (0600).
   Signing keys live only in GitHub secrets.
-- **Robustness first**: Hermes may be starting (REST `503 gateway_not_ready`, WS 403) — retry, don't surface raw errors.
+- **Robustness first**: Hermes may be starting (REST `503 gateway_not_ready`, WS 403): retry, don't surface raw errors.
   Process death kills the gateway; `wantRunning` brings it back.
 - **No new heavy dependencies** without a reason: arm64 release APK budget is 15 MiB (CI gate).
 - **Phone tools**: risky tools stay off by default; each needs its Android permission at first use.
@@ -42,7 +42,7 @@ On-device testing (debug build, adb): [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 
 ## Versions & releases
 Date-based: `vYYYY.MM.DD[.N][-beta[.M]]`. `versionCode = YYYYMMDD*100 + N`. Pushing the tag builds, signs and
-publishes everything — see [docs/RELEASING.md](docs/RELEASING.md).
+publishes everything. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Before you finish a change
 1. Rust + Kotlin tests and lint pass.

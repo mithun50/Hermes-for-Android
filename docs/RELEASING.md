@@ -1,7 +1,7 @@
 # Releasing
 
 ## Versions
-Date-based: **`vYYYY.MM.DD[.N][-beta[.M]]`** — e.g. `v2026.12.13-beta`, `v2026.12.20`, `v2026.12.20.1`.
+Date-based: **`vYYYY.MM.DD[.N][-beta[.M]]`**, e.g. `v2026.12.13-beta`, `v2026.12.20`, `v2026.12.20.1`.
 - `versionName` = the tag without `v`; `versionCode = YYYYMMDD * 100 + N` (so newer dates and `.N` same-day
   rebuilds always upgrade). Impossible dates fail the build.
 - A tag with a `-suffix` is published as a **pre-release**.
@@ -15,10 +15,10 @@ Date-based: **`vYYYY.MM.DD[.N][-beta[.M]]`** — e.g. `v2026.12.13-beta`, `v2026
    git tag v2026.12.13-beta && git push origin v2026.12.13-beta
    ```
 3. `release.yml` runs tests, builds and signs, verifies signatures, and publishes a GitHub release with:
-   - `hermes-android-<ver>-arm64-v8a.apk` — most phones
-   - `hermes-android-<ver>-universal.apk` — any device
-   - `hermes-android-<ver>-x86_64.apk` — emulators / x86
-   - `hermes-android-<ver>.aab` — app bundle
+   - `hermes-android-<ver>-arm64-v8a.apk`: most phones
+   - `hermes-android-<ver>-universal.apk`: any device
+   - `hermes-android-<ver>-x86_64.apk`: emulators / x86
+   - `hermes-android-<ver>.aab`: app bundle
    - `SHA256SUMS`, build-provenance attestations, signing-certificate SHA-256 in the notes.
 
 Required repository secrets: `KEYSTORE_B64` (base64 of the .jks), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.

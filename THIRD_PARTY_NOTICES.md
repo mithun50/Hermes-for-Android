@@ -18,7 +18,7 @@ above. If you need the exact corresponding source for a release, open an issue a
 ## Downloaded at first run (not in the APK)
 | Component | License |
 |---|---|
-| Hermes Agent (Nous Research) | MIT — https://github.com/NousResearch/hermes-agent |
-| Debian packages in the base layer | Various free licenses — https://www.debian.org/legal/licenses/ |
+| Hermes Agent (Nous Research) | MIT: https://github.com/NousResearch/hermes-agent |
+| Debian packages in the base layer | Various free licenses: https://www.debian.org/legal/licenses/ |
 | CPython (python-build-standalone via uv) | PSF-2.0 |
 | Python packages from Hermes' `uv.lock` | Various OSI licenses |

@@ -32,7 +32,7 @@ Base layer without root: `podman pull --platform linux/arm64 debian:trixie-slim`
 ### Gotchas
 * `run-as` processes have no network unless the app is foreground or allow-listed
   (`cmd deviceidle whitelist +$P`; remove afterwards).
-* Background apps without a foreground service get frozen — start the service.
+* Background apps without a foreground service get frozen, so start the service.
 * `adb shell` re-splits quoted args; push a script for anything with spaces/brackets.
 * `uiautomator dump` fails while an infinite animation runs; use screenshots then.
 * QS tiles: `cmd statusbar add-tile <pkg>/<svc>`, `expand-settings`, then `click-tile` (the

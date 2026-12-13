@@ -242,7 +242,7 @@ private fun StatusCard(phase: Phase, state: ServiceState, onStart: () -> Unit, o
             AnimatedContent(phase, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "detail") { p ->
                 Text(
                     when (p) {
-                        Phase.Running -> "Working in the background — reachable from chat and your messaging apps."
+                        Phase.Running -> "Working in the background. Reachable from chat and your messaging apps."
                         Phase.Starting -> "Loading the agent. This takes about half a minute."
                         Phase.Restarting -> (state as? ServiceState.Backoff)?.lastExit?.let { "Recovering from: $it" } ?: "Recovering…"
                         Phase.Failed -> (state as? ServiceState.Failed)?.reason ?: "It crashed repeatedly."
@@ -277,7 +277,7 @@ private fun PhantomKillerCard(count: Int) {
                 if (Build.VERSION.SDK_INT >= 34) {
                     "Turn on Developer options → \"Disable child process restrictions\" to stop this."
                 } else {
-                    "Android 12–13 limits background processes. From a computer run:\n" +
+                    "Android 12 to 13 limits background processes. From a computer run:\n" +
                         "adb shell device_config put activity_manager max_phantom_processes 2147483647"
                 },
                 style = MaterialTheme.typography.bodySmall,

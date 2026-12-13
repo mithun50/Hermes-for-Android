@@ -4,7 +4,7 @@ Versions are date-based (`YYYY.MM.DD[.N][-beta]`), see [docs/RELEASING.md](docs/
 
 ## Unreleased
 
-## 2026.12.13-beta — first public beta
+## 2026.12.13-beta: first public beta
 
 ### Added
 - Open source (Apache-2.0): AGENTS.md, Code of Conduct, contributing and security guides,
@@ -102,16 +102,16 @@ Versions are date-based (`YYYY.MM.DD[.N][-beta]`), see [docs/RELEASING.md](docs/
 - Hermes rejected Android's legacy zone id `Asia/Calcutta` and fell back to UTC: the app now
   sends canonical ids (`Asia/Kolkata`), and the rootfs adds `tzdata-legacy`.
 - Screens opened right after Hermes (re)started showed `HTTP 503 gateway_not_ready`; REST
-  now waits (up to 90 s) on not-ready / connection refused — safe since nothing was handled.
+  now waits (up to 90 s) on not-ready / connection refused, which is safe since nothing was handled.
 - Usage chart drew a single day as one full-width block; now fixed daily slots ending today.
 - Keyboard auto-capitalised ids/URLs (`google/…` became `Google/…`, `mcp.` became `MCP.`):
   id, URL, token and command fields now disable capitalisation and autocorrect.
 - "Read aloud" no longer offered on error replies.
 - Debug-only DevReceiver was exported without a permission; now requires `DUMP`
   (adb shell has it, other apps don't).
-- Android 10–11 crash paths in phone tools: `vibrate` (VibratorManager is API 31) and
+- Android 10 to 11 crash paths in phone tools: `vibrate` (VibratorManager is API 31) and
   `location` (getCurrentLocation is API 30) now fall back on older Android (found by lint).
-- Android 10–12: reply/approval notifications were never shown (POST_NOTIFICATIONS check).
+- Android 10 to 12: reply/approval notifications were never shown (POST_NOTIFICATIONS check).
 - Wake lock now has a 12 h safety timeout.
 - Chat history showed raw `@image:/root/...` paths; now "📎 1 attachment".
 - Text-only model couldn't see photos (no vision model configured).

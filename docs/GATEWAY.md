@@ -27,13 +27,13 @@ Events arrive as `method:"event"` with `{type, session_id, seq, payload}`.
 ## Setup
 * `setup.status` → `provider_configured`
 * `model.options {include_unconfigured:true}` → provider rows
-* `model.save_key {slug, api_key}` — **does not accept `openrouter`**; the app writes
+* `model.save_key {slug, api_key}`: **does not accept `openrouter`**; the app writes
   `OPENROUTER_API_KEY` itself and sets `model.base_url`/`model.api_mode`.
 * Default model: `model.provider`, `model.default` (+ `model.base_url`) via config, then
   restart the gateway.
 
 ## Methods refused on this socket
-Legacy `session.*`/`prompt.*` verbs (title, delete, branch, compress, usage) — use
+Legacy `session.*`/`prompt.*` verbs (title, delete, branch, compress, usage): use
 `session.mutate`. Legacy methods that take `session_id` fail with "session not found".
 
 ## Skills & cron
@@ -58,7 +58,7 @@ before; the legacy `session.title` / `session.delete` are refused on this socket
 
 ## MCP servers
 `mcp.servers.list` (config: name, url|command+args, enabled, transport), `mcp.servers.status`
-(cached: status, tools — never connects), `mcp.servers.add {name, config:{url | command, args},
+(cached: status, tools; never connects), `mcp.servers.add {name, config:{url | command, args},
 bearer_token?}`, `mcp.servers.remove {name}`, `mcp.servers.test {name, refresh}` → `{ok, tools[], error,
 oauth_needed}`. All work on the token socket (legacy dispatch).
 
@@ -67,7 +67,7 @@ oauth_needed}`. All work on the token socket (legacy dispatch).
 error_message, env_vars:[{key, prompt, description, required, is_set, redacted_value, is_password,
 url, advanced}]}]}`. `PUT /api/messaging/platforms/{id} {enabled, env:{K:V}, clear_env:[K]}` →
 `{live:{applied, state, detail}}` (hot reload; `applied:false` = restart needed).
-`POST /api/messaging/platforms/{id}/test`. `api_server` is how the app reaches Hermes — hidden.
+`POST /api/messaging/platforms/{id}/test`. `api_server` is how the app reaches Hermes, so it's hidden.
 
 ## Toolsets (REST)
 `GET /api/tools/toolsets` → `[{name, label, description, platform, enabled, available, configured, tools[]}]`.

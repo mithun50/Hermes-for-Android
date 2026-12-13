@@ -73,7 +73,7 @@ class ChatViewModel(private val gateway: HermesGateway, private val sessionId: S
         val trimmed = text.trim().ifEmpty { if (_images.value.isNotEmpty()) "What's in this image?" else "" }
         if (trimmed.isEmpty()) return
         if (_images.value.any { it.attachment == null }) {
-            _error.value = "Still uploading the image — one moment."
+            _error.value = "Still uploading the image, one moment."
             return
         }
         // While a turn runs, a new message steers it instead of queueing silently.

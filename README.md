@@ -4,9 +4,9 @@
 [![Release](https://img.shields.io/github/v/release/mithun50/Hermes-for-Android?include_prereleases&label=release)](https://github.com/mithun50/Hermes-for-Android/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Beta.** Expect rough edges — please [report bugs](https://github.com/mithun50/Hermes-for-Android/issues/new/choose).
+> **Beta.** Expect rough edges. Please [report bugs](https://github.com/mithun50/Hermes-for-Android/issues/new/choose).
 
-Run [Hermes Agent](https://github.com/NousResearch/hermes-agent) on your phone — no root, no Termux —
+Run [Hermes Agent](https://github.com/NousResearch/hermes-agent) on your phone (no root, no Termux),
 plus a native client. Community project, not affiliated with Nous Research.
 
 ## Install
@@ -36,7 +36,7 @@ More: [Architecture](docs/ARCHITECTURE.md) · [Gateway protocol notes](docs/GATE
 
 - Runs Hermes Agent on the phone (no root, no Termux), kept alive by a foreground service.
 - Native chat with streaming, tool calls, approvals and history.
-- Guided setup: AI model (49 providers, OpenRouter free models), plus everything `hermes setup` asks — messaging apps (Telegram, Discord, Slack, …), web search, voice, memory, personality.
+- Guided setup: AI model (49 providers, OpenRouter free models), plus everything `hermes setup` asks: messaging apps (Telegram, Discord, Slack, …), web search, voice, memory, personality.
 - Phone tools Hermes can use: notifications, speech, location, clipboard, apps, flashlight…
 - Optional on-phone Chromium for real web browsing.
 - Photos and voice input in chat, read-aloud replies, share-to-Hermes, background
@@ -70,5 +70,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) (also for AI codi
 
 ## License
 
-[Apache-2.0](LICENSE). Bundled third-party components (PRoot, talloc, Termux terminal) keep their own licenses —
+[Apache-2.0](LICENSE). Bundled third-party components (PRoot, talloc, Termux terminal) keep their own licenses;
 see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Hermes Agent is MIT-licensed by Nous Research.

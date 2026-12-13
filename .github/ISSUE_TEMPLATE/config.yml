@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
     url: https://github.com/mithun50/Hermes-for-Android/security/advisories/new
-    about: Report privately, please — not as a public issue.
+    about: Report privately, please, not as a public issue.
   - name: Hermes Agent itself
     url: https://github.com/NousResearch/hermes-agent/issues
     about: Bugs in the agent (not the Android app) belong upstream.

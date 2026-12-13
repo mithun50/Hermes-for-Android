@@ -135,7 +135,7 @@ private fun FieldView(f: Field, value: String, present: Boolean, onChange: (Stri
                 onValueChange = onChange,
                 label = { Text(f.label) },
                 placeholder = when {
-                    f.secret && present -> ({ Text("Already set — leave empty to keep") })
+                    f.secret && present -> ({ Text("Already set, leave empty to keep") })
                     f.placeholder != null -> ({ Text(f.placeholder) })
                     else -> null
                 },

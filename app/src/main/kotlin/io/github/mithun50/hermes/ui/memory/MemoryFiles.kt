@@ -4,7 +4,7 @@ import java.io.File
 
 /**
  * Hermes' built-in memory lives in plain files under ~/.hermes (app storage), so the app edits
- * them directly — no API round-trip. Format (tools/memory_tool_store.py): entries joined by
+ * them directly, with no API round-trip. Format (tools/memory_tool_store.py): entries joined by
  * `ENTRY_DELIMITER = "\n§\n"`.
  */
 object MemoryFiles {

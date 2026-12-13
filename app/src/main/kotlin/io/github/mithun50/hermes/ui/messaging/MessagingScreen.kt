@@ -215,7 +215,7 @@ private fun PlatformEditor(app: HermesApp, p: MessagingPlatform, onClose: () -> 
                     value = edits[s.key] ?: if (s.secret) "" else s.value.orEmpty(),
                     onValueChange = { edits[s.key] = it },
                     label = { Text(s.label + if (s.required) " *" else "") },
-                    placeholder = { if (s.secret && s.isSet) Text("Set (${s.redacted ?: "hidden"}) — leave empty to keep") },
+                    placeholder = { if (s.secret && s.isSet) Text("Set (${s.redacted ?: "hidden"}), leave empty to keep") },
                     supportingText = { Text(s.description, maxLines = 3) },
                     singleLine = true,
                     visualTransformation = if (s.secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,

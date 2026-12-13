@@ -143,7 +143,7 @@ private fun Soul(file: File) {
     var note by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "SOUL.md is Hermes' core identity — how it talks and behaves in every chat and messaging app. Applies to new chats.",
+            "SOUL.md is Hermes' core identity: how it talks and behaves in every chat and messaging app. Applies to new chats.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -159,7 +159,7 @@ private fun Soul(file: File) {
                 file.delete()
                 text = ""
                 saved = ""
-                note = "Default restored — Hermes recreates it the next time it starts."
+                note = "Default restored. Hermes recreates it the next time it starts."
             }) { Text("Restore default") }
         }
         note?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }

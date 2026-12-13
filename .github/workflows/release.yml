@@ -90,7 +90,7 @@ jobs:
             echo "## Download"
             echo "| File | For |"
             echo "|---|---|"
-            echo "| \`hermes-android-$VERSION-arm64-v8a.apk\` | **Most phones** (64-bit ARM) — smallest |"
+            echo "| \`hermes-android-$VERSION-arm64-v8a.apk\` | **Most phones** (64-bit ARM), smallest |"
             echo "| \`hermes-android-$VERSION-universal.apk\` | Any device, if unsure |"
             echo "| \`hermes-android-$VERSION-x86_64.apk\` | Emulators / x86 Chromebooks |"
             echo "| \`hermes-android-$VERSION.aab\` | App bundle (stores, \`bundletool\`) |"

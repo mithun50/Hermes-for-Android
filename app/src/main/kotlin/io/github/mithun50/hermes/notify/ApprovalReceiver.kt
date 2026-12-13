@@ -26,7 +26,7 @@ class ApprovalReceiver : BroadcastReceiver() {
             context.getSystemService(NotificationManager::class.java).cancel(ChatNotifier.approvalId(promptId))
             if (!ok) {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    Toast.makeText(context, "Couldn't reach Hermes — open the app to answer.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "Couldn't reach Hermes. Open the app to answer.", Toast.LENGTH_LONG).show()
                 }
             }
             pending.finish()

@@ -142,9 +142,9 @@ object SetupSteps {
             Field.Choice(
                 "edge_voice", "Edge voice",
                 listOf(
-                    Option("en-US-AriaNeural", "English (US) — Aria"), Option("en-GB-SoniaNeural", "English (UK) — Sonia"),
-                    Option("en-IN-NeerjaNeural", "English (India) — Neerja"), Option("hi-IN-SwaraNeural", "Hindi — Swara"),
-                    Option("kn-IN-SapnaNeural", "Kannada — Sapna"), Option("zh-CN-XiaoxiaoNeural", "Chinese — Xiaoxiao"),
+                    Option("en-US-AriaNeural", "English (US) · Aria"), Option("en-GB-SoniaNeural", "English (UK) · Sonia"),
+                    Option("en-IN-NeerjaNeural", "English (India) · Neerja"), Option("hi-IN-SwaraNeural", "Hindi · Swara"),
+                    Option("kn-IN-SapnaNeural", "Kannada · Sapna"), Option("zh-CN-XiaoxiaoNeural", "Chinese · Xiaoxiao"),
                 ),
                 default = "en-US-AriaNeural", target = Target.Config("tts.edge.voice"), visibleWhen = Condition("tts", setOf("edge")),
             ),
@@ -207,7 +207,7 @@ object SetupSteps {
 
     val personality = Step(
         "personality", "Personality",
-        "Hermes' tone. SOUL.md is its core identity — write anything you want it to always know about how to behave.",
+        "Hermes' tone. SOUL.md is its core identity. Write anything you want it to always know about how to behave.",
         listOf(
             Field.Choice(
                 "persona", "Style",

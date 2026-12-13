@@ -53,7 +53,7 @@ fun BackupSection(app: HermesApp, onMessage: (String) -> Unit) {
                 runCatching {
                     if (mode == "export") {
                         val n = ctx.contentResolver.openOutputStream(uri)!!.use { Backup.export(home, it, password) }
-                        "Backup saved ($n files). Keep the password — it can't be recovered."
+                        "Backup saved ($n files). Keep the password: it can't be recovered."
                     } else {
                         val staging = File(home.parentFile, ".hermes-restore")
                         staging.deleteRecursively()

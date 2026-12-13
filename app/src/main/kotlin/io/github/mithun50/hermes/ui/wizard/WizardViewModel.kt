@@ -101,7 +101,7 @@ class WizardViewModel(private val app: HermesApp, val steps: List<Step>) : ViewM
                 problems += "Saving settings: ${it.message}"
                 emptyMap()
             }
-            res.filterValues { !it.startsWith("ok") }.forEach { (k, v) -> problems += "$k — ${v.removePrefix("error: ")}" }
+            res.filterValues { !it.startsWith("ok") }.forEach { (k, v) -> problems += "$k: ${v.removePrefix("error: ")}" }
             if (w.config.isNotEmpty() || w.env.isNotEmpty() || w.files.isNotEmpty()) {
                 runCatching { app.runtime.restartGateway() }.onFailure { problems += "Restart: ${it.message}" }
                 app.gateway.restart()

@@ -4,9 +4,9 @@ Thanks for helping! Hermes for Android is Apache-2.0 and community-run (not affi
 By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to help
-- **Test on your phone** and [report bugs](https://github.com/mithun50/Hermes-for-Android/issues/new/choose) —
+- **Test on your phone** and [report bugs](https://github.com/mithun50/Hermes-for-Android/issues/new/choose):
   include phone model, Android version, app version (Settings) and what you did.
-- **Fix bugs / add features** — open an issue first for anything big so we can agree on the approach.
+- **Fix bugs / add features**: open an issue first for anything big so we can agree on the approach.
 - **Docs and translations.**
 
 ## Development
