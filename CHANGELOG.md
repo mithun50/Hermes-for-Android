@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Usage & cost (Settings): tokens, cost, chats, model calls for 7/30/90 days; tokens-per-day
+  chart (one slot per day, gaps shown); per-model and most-used tools (from
+  `GET /api/analytics/usage`).
 - Per-chat model switch: tap the model under the chat title → connected providers' models
   or any id; uses `session.mutate operation:model` (the default model is unchanged).
 - Messaging apps screen: all 24 Hermes platforms (Telegram, WhatsApp, Discord, Slack,
@@ -79,6 +82,7 @@
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Usage chart drew a single day as one full-width block; now fixed daily slots ending today.
 - Keyboard auto-capitalised ids/URLs (`google/…` became `Google/…`, `mcp.` became `MCP.`):
   id, URL, token and command fields now disable capitalisation and autocorrect.
 - "Read aloud" no longer offered on error replies.

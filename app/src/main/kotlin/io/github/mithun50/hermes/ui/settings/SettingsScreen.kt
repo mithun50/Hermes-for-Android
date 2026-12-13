@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(app: HermesApp, onBack: () -> Unit, onModelSetup: () -> Unit, onFullSetup: () -> Unit, onPhoneTools: () -> Unit, onServers: () -> Unit, onReinstall: () -> Unit) {
+fun SettingsScreen(app: HermesApp, onBack: () -> Unit, onModelSetup: () -> Unit, onFullSetup: () -> Unit, onPhoneTools: () -> Unit, onServers: () -> Unit, onUsage: () -> Unit, onReinstall: () -> Unit) {
     val scope = rememberCoroutineScope()
     val prefs by app.settings.prefs.collectAsState(initial = RuntimePrefs())
     val versions = remember { app.runtime.bootstrapper.installedVersions() }
@@ -59,6 +59,7 @@ fun SettingsScreen(app: HermesApp, onBack: () -> Unit, onModelSetup: () -> Unit,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(onClick = onModelSetup, modifier = Modifier.fillMaxWidth()) { Text("AI model & provider keys") }
+            OutlinedButton(onClick = onUsage, modifier = Modifier.fillMaxWidth()) { Text("Usage & cost") }
             OutlinedButton(onClick = onServers, modifier = Modifier.fillMaxWidth()) { Text("Servers: this phone or another computer") }
             OutlinedButton(onClick = onPhoneTools, modifier = Modifier.fillMaxWidth()) { Text("Phone tools Hermes can use") }
             OutlinedButton(onClick = onFullSetup, modifier = Modifier.fillMaxWidth()) { Text("Full setup: messaging apps, voice, web, memory…") }

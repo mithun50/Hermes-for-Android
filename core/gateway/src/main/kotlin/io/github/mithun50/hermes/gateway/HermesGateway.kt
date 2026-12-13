@@ -401,6 +401,27 @@ class HermesGateway(
         rest("PUT", "/api/skills/toggle", buildJsonObject { put("name", name); put("enabled", enabled) })
     }
 
+    // ------------------------------------------------------------------ usage (REST)
+
+    suspend fun usage(days: Int): Usage30 {
+        val r = rest("GET", "/api/analytics/usage?days=$days", timeoutMs = 90_000) as? JsonObject ?: JsonObject(emptyMap())
+        val t = r.obj("totals") ?: JsonObject(emptyMap())
+        return Usage30(
+            days = days,
+            input = t.long("total_input") ?: 0, output = t.long("total_output") ?: 0,
+            cacheRead = t.long("total_cache_read") ?: 0, reasoning = t.long("total_reasoning") ?: 0,
+            cost = t.double("total_actual_cost")?.takeIf { it > 0 } ?: t.double("total_estimated_cost") ?: 0.0,
+            sessions = t.int("total_sessions") ?: 0, apiCalls = t.int("total_api_calls") ?: 0,
+            daily = r.arr("daily")?.mapNotNull { (it as? JsonObject)?.let { d ->
+                DayUsage(d.str("day").orEmpty(), (d.long("input_tokens") ?: 0) + (d.long("output_tokens") ?: 0), d.int("sessions") ?: 0)
+            } }.orEmpty(),
+            byModel = r.arr("by_model")?.mapNotNull { (it as? JsonObject)?.let { m ->
+                ModelUsage(m.str("model").orEmpty(), (m.long("input_tokens") ?: 0) + (m.long("output_tokens") ?: 0), m.int("api_calls") ?: 0, m.double("estimated_cost") ?: 0.0)
+            } }.orEmpty(),
+            tools = r.arr("tools")?.mapNotNull { (it as? JsonObject)?.let { x -> x.str("tool").orEmpty() to (x.int("count") ?: 0) } }.orEmpty(),
+        )
+    }
+
     // ------------------------------------------------------------------ messaging platforms (REST)
 
     suspend fun messagingPlatforms(): List<MessagingPlatform> {
@@ -670,3 +691,11 @@ data class MessagingPlatform(
         )
     }
 }
+
+data class DayUsage(val day: String, val tokens: Long, val sessions: Int)
+data class ModelUsage(val model: String, val tokens: Long, val calls: Int, val cost: Double)
+data class Usage30(
+    val days: Int, val input: Long, val output: Long, val cacheRead: Long, val reasoning: Long,
+    val cost: Double, val sessions: Int, val apiCalls: Int,
+    val daily: List<DayUsage>, val byModel: List<ModelUsage>, val tools: List<Pair<String, Int>>,
+)
