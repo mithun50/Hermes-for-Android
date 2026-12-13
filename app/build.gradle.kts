@@ -1,8 +1,25 @@
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+/**
+ * Date-based versions: `YYYY.MM.DD[.N][-beta[.M]]`, e.g. `2026.12.13-beta`, `2026.12.20.1`.
+ * Releases pass the git tag (`-PhfaVersion=v2026.12.13-beta`); local builds get today's date + `-dev`.
+ * versionCode = YYYYMMDD * 100 + N, so later dates (and `.N` same-day rebuilds) always upgrade.
+ */
+val hfaVersion: String = (findProperty("hfaVersion") as String?)?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() }
+    ?: (LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy.MM.dd")) + "-dev")
+val hfaVersionCode: Int = run {
+    val m = Regex("""^(\d{4})\.(\d{2})\.(\d{2})(?:\.(\d{1,2}))?(?:-[0-9A-Za-z.]+)?$""").matchEntire(hfaVersion)
+        ?: error("Version '$hfaVersion' is not YYYY.MM.DD[.N][-suffix]")
+    val (y, mo, d, n) = m.destructured
+    LocalDate.of(y.toInt(), mo.toInt(), d.toInt()) // rejects impossible dates
+    (y + mo + d).toInt() * 100 + (n.ifEmpty { "0" }).toInt()
 }
 
 val signingProps = rootProject.file("signing.properties").takeIf { it.exists() }?.let { f ->
@@ -19,8 +36,8 @@ android {
         applicationId = "io.github.mithun50.hermes"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = hfaVersionCode
+        versionName = hfaVersion
     }
 
     signingConfigs {
@@ -49,10 +66,12 @@ android {
 
     splits {
         abi {
-            isEnable = true
+            // AGP can't build ABI splits and an app bundle in one invocation (issuetracker 402800800):
+            // bundles carry every ABI anyway, so build the .aab in a separate Gradle run.
+            isEnable = gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) }
             reset()
             include("arm64-v8a", "x86_64")
-            isUniversalApk = false
+            isUniversalApk = true // one APK for any phone, alongside the smaller per-ABI ones
         }
     }
 

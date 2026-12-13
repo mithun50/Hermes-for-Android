@@ -1,0 +1,27 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What you did, what you expected, what you saw. }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: App version, description: "Settings → About (e.g. 2026.12.13-beta)" }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Phone and Android version, placeholder: "Pixel 8, Android 15" }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Hermes running on
+      options: [This phone, Another computer (remote server)]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Settings → Logs. Remove API keys and personal data before pasting.
+      render: text

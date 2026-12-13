@@ -1,5 +1,8 @@
 name: Release
 
+# Push a date-based tag to publish: vYYYY.MM.DD[.N][-beta[.M]]
+#   git tag v2026.12.13-beta && git push origin v2026.12.13-beta
+# Tags with a "-suffix" are published as pre-releases.
 on:
   push:
     tags: ['v*']
@@ -9,6 +12,9 @@ permissions:
   id-token: write
   attestations: write
 
+concurrency:
+  group: release-${{ github.ref }}
+
 env:
   NDK_VERSION: 28.2.13676358
 
@@ -17,6 +23,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - name: Check tag format
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]{1,2})?(-[0-9A-Za-z.]+)?$ ]] \
+            || { echo "::error::tag must be vYYYY.MM.DD[.N][-suffix], got $GITHUB_REF_NAME"; exit 1; }
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -24,6 +35,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - name: Toolchain
         run: |
           cargo install cargo-ndk --locked
@@ -38,24 +52,58 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           [ -n "$KEYSTORE_B64" ] || { echo "::error::release signing secrets missing"; exit 1; }
+          umask 077
           echo "$KEYSTORE_B64" | base64 -d > release.jks
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing.properties
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew --console=plain assembleRelease
-      - name: Collect
+      - name: Test
+        run: ./gradlew --console=plain testDebugUnitTest
+      # AGP can't build ABI splits and a bundle in one run, hence two invocations.
+      - name: APKs (per-ABI + universal)
+        run: ./gradlew --console=plain -PhfaVersion="$GITHUB_REF_NAME" assembleRelease
+      - name: App bundle
+        run: ./gradlew --console=plain -PhfaVersion="$GITHUB_REF_NAME" bundleRelease
+      - name: Collect, verify signatures, checksums
         run: |
-          mkdir out
-          v="${GITHUB_REF_NAME#v}"
-          for f in app/build/outputs/apk/release/*-release.apk; do
-            abi=$(basename "$f" | sed -E 's/app-(.*)-release.apk/\1/')
-            cp "$f" "out/hermes-android-$v-$abi.apk"
-          done
-          (cd out && sha256sum *.apk > SHA256SUMS)
           rm -f release.jks signing.properties
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          mkdir out
+          for f in app/build/outputs/apk/release/app-*-release.apk; do
+            abi=$(basename "$f" | sed -E 's/app-(.*)-release.apk/\1/')
+            "$apksigner" verify "$f"
+            cp "$f" "out/hermes-android-$VERSION-$abi.apk"
+          done
+          [ -f out/hermes-android-$VERSION-universal.apk ] || { echo "::error::universal APK missing"; exit 1; }
+          cp app/build/outputs/bundle/release/app-release.aab "out/hermes-android-$VERSION.aab"
+          jarsigner -verify -strict "out/hermes-android-$VERSION.aab" > /dev/null
+          cert=$("$apksigner" verify --print-certs "out/hermes-android-$VERSION-universal.apk" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "CERT_SHA256=$cert" >> "$GITHUB_ENV"
+          (cd out && sha256sum * > SHA256SUMS)
+          ls -la out
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: out/*.apk
-      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes
+          subject-path: out/*
+      - name: Release notes
+        run: |
+          {
+            echo "## Download"
+            echo "| File | For |"
+            echo "|---|---|"
+            echo "| \`hermes-android-$VERSION-arm64-v8a.apk\` | **Most phones** (64-bit ARM) — smallest |"
+            echo "| \`hermes-android-$VERSION-universal.apk\` | Any device, if unsure |"
+            echo "| \`hermes-android-$VERSION-x86_64.apk\` | Emulators / x86 Chromebooks |"
+            echo "| \`hermes-android-$VERSION.aab\` | App bundle (stores, \`bundletool\`) |"
+            echo
+            echo "Install over adb: \`adb install -r hermes-android-$VERSION-arm64-v8a.apk\`"
+            echo
+            echo "Signing certificate SHA-256: \`$CERT_SHA256\` · checksums in \`SHA256SUMS\` · build provenance attested."
+            echo
+            python3 -I scripts/release_notes.py "$VERSION"
+          } > notes.md
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""; [[ "$VERSION" == *-* ]] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" out/* --title "Hermes for Android $VERSION" --notes-file notes.md $pre

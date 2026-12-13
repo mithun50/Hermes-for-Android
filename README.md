@@ -1,7 +1,22 @@
 # Hermes for Android
 
+[![Android CI](https://github.com/mithun50/Hermes-for-Android/actions/workflows/android.yml/badge.svg)](https://github.com/mithun50/Hermes-for-Android/actions/workflows/android.yml)
+[![Release](https://img.shields.io/github/v/release/mithun50/Hermes-for-Android?include_prereleases&label=release)](https://github.com/mithun50/Hermes-for-Android/releases)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+> **Beta.** Expect rough edges — please [report bugs](https://github.com/mithun50/Hermes-for-Android/issues/new/choose).
+
 Run [Hermes Agent](https://github.com/NousResearch/hermes-agent) on your phone — no root, no Termux —
 plus a native client. Community project, not affiliated with Nous Research.
+
+## Install
+
+1. Download from [Releases](https://github.com/mithun50/Hermes-for-Android/releases):
+   `…-arm64-v8a.apk` for most phones, `…-universal.apk` if unsure (or `adb install -r <file>.apk`).
+2. Open the app → it downloads the Hermes runtime (~150 MB, signed and checksummed) → pick an AI model
+   (OpenRouter has free ones) → chat.
+
+Android 10+ (arm64 or x86_64). No root.
 
 ## How it works
 
@@ -42,9 +57,18 @@ python3 -I scripts/fetch_proot.py          # proot/talloc from Termux, sha256-pi
 scripts/make_test_rootfs.sh && ./gradlew :core:runtime:connectedDebugAndroidTest   # proot smoke test on a device
 ```
 
-## Releasing the runtime
+## Releasing
 
-1. Add repo secret `MANIFEST_SIGNING_KEY` (base64 seed; its public key is `rust/crates/hfa-ffi/manifest.pub`).
-2. Bump `rootfs/hermes.lock`, run the **Rootfs** workflow. Layers go to an immutable release; `rootfs-stable` holds the signed manifests the app reads.
+Date-based versions (`vYYYY.MM.DD[-beta]`). Pushing a tag builds, signs and publishes per-ABI and universal APKs,
+an AAB, checksums and provenance. The runtime is released separately by the **Rootfs** workflow.
+Details: [docs/RELEASING.md](docs/RELEASING.md).
 
-App releases: push a `v*` tag with `KEYSTORE_B64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` secrets. There is no debug-key fallback.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) (also for AI coding agents) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Security issues: [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache-2.0](LICENSE). Bundled third-party components (PRoot, talloc, Termux terminal) keep their own licenses —
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Hermes Agent is MIT-licensed by Nous Research.

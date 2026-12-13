@@ -128,6 +128,20 @@ fun SettingsScreen(app: HermesApp, onBack: () -> Unit, onModelSetup: () -> Unit,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            HorizontalDivider()
+            Text("About", style = MaterialTheme.typography.titleMedium)
+            val uri = androidx.compose.ui.platform.LocalUriHandler.current
+            Text(
+                "Hermes for Android ${io.github.mithun50.hermes.BuildConfig.VERSION_NAME} · open source (Apache-2.0)\n" +
+                    "Community project, not affiliated with Nous Research.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { uri.openUri("https://github.com/mithun50/Hermes-for-Android") }) { Text("Source code") }
+                TextButton(onClick = { uri.openUri("https://github.com/mithun50/Hermes-for-Android/issues/new/choose") }) { Text("Report a bug") }
+                TextButton(onClick = { uri.openUri("https://github.com/mithun50/Hermes-for-Android/releases") }) { Text("Updates") }
+            }
         }
     }
 

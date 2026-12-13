@@ -11,3 +11,4 @@ core/runtime/prootLibs/
 *.jks
 signing.properties
 core/runtime/src/androidTest/assets/
+.claude/

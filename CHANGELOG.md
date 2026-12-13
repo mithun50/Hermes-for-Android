@@ -1,8 +1,16 @@
 # Changelog
 
+Versions are date-based (`YYYY.MM.DD[.N][-beta]`), see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Unreleased
 
+## 2026.12.13-beta — first public beta
+
 ### Added
+- Open source (Apache-2.0): AGENTS.md, Code of Conduct, contributing and security guides,
+  third-party notices; issue/PR templates; Dependabot.
+- Date-based versions; tag push → signed release with per-ABI, universal APKs, AAB,
+  checksums and provenance. Settings → About shows the version and project links.
 - Messaging pairing: people who DM a bot appear under "Waiting for your approval" with
   one-tap Approve (no codes or terminal); "Allowed people" with Remove. Polls while open.
 - Agent → Tools tab: switch Hermes toolsets (web, browser, terminal, files, code execution,
