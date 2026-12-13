@@ -43,3 +43,9 @@ Legacy `session.*`/`prompt.*` verbs (title, delete, branch, compress, usage) —
   `{action:"pause"|"resume"|"remove", name:<job_id>}`. Run now is REST only: `POST /api/cron/jobs/{id}/trigger`.
 * Times are UTC ISO-8601; schedules are normalised (`every 6h` → `every 360m`).
 * Android blocks cleartext HTTP by default: the app allows it for `127.0.0.1`/`localhost` only.
+
+## Images
+`image.attach_bytes {session_id, content_base64, filename}` → `{path, mime, …}` (session must be
+resumed on this socket; ≤25 MiB, ≤10 queued), then `prompt.submit {…, attachments:[{path, mime}]}`.
+History stores the message as `text\n@image:<path>`. A text-only main model needs
+`auxiliary.vision.provider/model` for Hermes to read images.

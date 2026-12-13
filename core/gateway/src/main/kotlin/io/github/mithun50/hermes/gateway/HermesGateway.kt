@@ -264,12 +264,36 @@ class HermesGateway(
     }
 
     /** Returns the receipt; `input_id` makes retries safe. */
-    suspend fun submit(sessionId: String, text: String, inputId: String = UUID.randomUUID().toString()): JsonObject =
+    suspend fun submit(
+        sessionId: String,
+        text: String,
+        inputId: String = UUID.randomUUID().toString(),
+        attachments: List<Attachment> = emptyList(),
+    ): JsonObject =
         call("prompt.submit", buildJsonObject {
             put("session_id", sessionId)
             put("text", text)
             put("input_id", inputId)
+            if (attachments.isNotEmpty()) {
+                put("attachments", kotlinx.serialization.json.buildJsonArray {
+                    attachments.forEach { a -> add(buildJsonObject { put("path", a.path); put("mime", a.mime) }) }
+                })
+            }
         })
+
+    /**
+     * Upload an image into the session (≤25 MiB, ≤10 queued). The socket must have resumed the
+     * session first. Pass the returned [Attachment] to [submit].
+     */
+    suspend fun attachImage(sessionId: String, bytes: ByteArray, filename: String): Attachment {
+        val r = call("image.attach_bytes", buildJsonObject {
+            put("session_id", sessionId)
+            put("content_base64", java.util.Base64.getEncoder().encodeToString(bytes))
+            put("filename", filename)
+        }, timeoutMs = 120_000)
+        val path = r.str("path") ?: throw IllegalStateException("Hermes didn't accept the image")
+        return Attachment(path, r.str("mime") ?: "image/jpeg", r.str("name") ?: filename)
+    }
 
     suspend fun interrupt(sessionId: String, generation: Long) = call("session.interrupt", buildJsonObject {
         put("session_id", sessionId)
@@ -454,3 +478,5 @@ data class CronJob(
         )
     }
 }
+
+data class Attachment(val path: String, val mime: String, val name: String)

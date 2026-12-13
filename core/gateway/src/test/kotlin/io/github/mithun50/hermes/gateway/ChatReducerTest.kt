@@ -109,4 +109,11 @@ class ChatReducerTest {
         assertEquals("Hermes is not connected to any AI provider yet.", (st.items.single() as ChatItem.Assistant).text)
         assertFalse(st.running)
     }
+
+    @Test
+    fun attachmentReferencesAreHiddenInHistory() {
+        val raw = "What text is in this image?\n@image:/root/.hermes/cache/documents/native-inputs/86f6/upload_8h.jpg"
+        assertEquals("What text is in this image?\n📎 1 attachment", ChatReducer.displayUserText(raw))
+        assertEquals("plain", ChatReducer.displayUserText("plain"))
+    }
 }

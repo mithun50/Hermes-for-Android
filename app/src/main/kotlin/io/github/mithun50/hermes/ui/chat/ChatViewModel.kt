@@ -24,6 +24,28 @@ class ChatViewModel(private val gateway: HermesGateway, private val sessionId: S
     private val _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
+    /** Images uploaded to Hermes and waiting to go out with the next message. */
+    data class PendingImage(val id: String, val preview: android.graphics.Bitmap, val attachment: io.github.mithun50.hermes.gateway.Attachment?)
+    private val _images = MutableStateFlow<List<PendingImage>>(emptyList())
+    val images = _images.asStateFlow()
+
+    fun addImage(bytes: ByteArray, preview: android.graphics.Bitmap) {
+        val sid = _state.value.sessionId ?: return
+        val id = UUID.randomUUID().toString()
+        _images.update { it + PendingImage(id, preview, null) }
+        viewModelScope.launch {
+            try {
+                val a = gateway.attachImage(sid, bytes, "photo-${id.take(8)}.jpg")
+                _images.update { list -> list.map { if (it.id == id) it.copy(attachment = a) else it } }
+            } catch (e: Exception) {
+                _images.update { list -> list.filterNot { it.id == id } }
+                _error.value = "Couldn't attach the image: ${describe(e)}"
+            }
+        }
+    }
+
+    fun removeImage(id: String) = _images.update { list -> list.filterNot { it.id == id } }
+
     init {
         gateway.start()
         viewModelScope.launch {
@@ -48,8 +70,12 @@ class ChatViewModel(private val gateway: HermesGateway, private val sessionId: S
 
     fun send(text: String) {
         val sid = _state.value.sessionId ?: return
-        val trimmed = text.trim()
+        val trimmed = text.trim().ifEmpty { if (_images.value.isNotEmpty()) "What's in this image?" else "" }
         if (trimmed.isEmpty()) return
+        if (_images.value.any { it.attachment == null }) {
+            _error.value = "Still uploading the image — one moment."
+            return
+        }
         // While a turn runs, a new message steers it instead of queueing silently.
         val gen = _state.value.executionGeneration
         if (_state.value.running && gen != null) {
@@ -64,10 +90,13 @@ class ChatViewModel(private val gateway: HermesGateway, private val sessionId: S
             return
         }
         val inputId = UUID.randomUUID().toString()
-        _state.update { ChatReducer.localUserMessage(it, inputId, trimmed) }
+        val attachments = _images.value.mapNotNull { it.attachment }
+        val shown = if (attachments.isEmpty()) trimmed else "$trimmed\n📎 ${attachments.size} image${if (attachments.size > 1) "s" else ""}"
+        _images.value = emptyList()
+        _state.update { ChatReducer.localUserMessage(it, inputId, shown) }
         viewModelScope.launch {
             try {
-                val receipt = gateway.submit(sid, trimmed, inputId)
+                val receipt = gateway.submit(sid, trimmed, inputId, attachments)
                 receipt.long("execution_generation")?.let { g -> _state.update { it.copy(executionGeneration = g) } }
                 receipt.obj("ref")?.str("session_id")?.let { newId -> _state.update { it.copy(sessionId = newId) } }
             } catch (e: Exception) {

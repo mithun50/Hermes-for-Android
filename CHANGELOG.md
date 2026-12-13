@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Photos in chat: Android photo picker, downscaled to 1600 px JPEG, uploaded with
+  `image.attach_bytes` and sent with the prompt. Choosing a text-only OpenRouter model now
+  also sets a free vision model (`auxiliary.vision.*`) so Hermes can still read images.
 - Memory & personality screen: what Hermes knows about you (USER.md), its own notes
   (MEMORY.md) entry by entry with add/forget, and a SOUL.md editor with restore-default.
 - Agent screen: Skills (grouped, on/off) and Scheduled jobs (create, pause/resume,
@@ -25,12 +28,16 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Photo of "HERMES 42" read correctly via the auxiliary vision model.
+- Supervisor restarted a killed gateway by itself.
 - Memory added in-app was used by Hermes in a new chat; forgetting it removed the file.
 - Scheduled job created in-app, "Run now" delivered its phone notification, deleted in-app.
 - Delayed reminder: "in 2 minutes notify me…" delivered a real phone notification.
 - Full-setup wizard save path: values written via Hermes' config code, gateway restarted.
 
 ### Fixed (found testing on a real phone)
+- Chat history showed raw `@image:/root/...` paths; now "📎 1 attachment".
+- Text-only model couldn't see photos (no vision model configured).
 - Job times were raw UTC; now local ("today 22:33").
 - Wizard kept an empty config value over the field default (timezone was saved as '').
 - Approval buttons looked disabled (low-contrast card); now clear primary/tonal/deny styles.

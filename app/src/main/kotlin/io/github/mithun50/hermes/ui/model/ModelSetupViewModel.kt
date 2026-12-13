@@ -139,7 +139,7 @@ class ModelSetupViewModel(private val app: HermesApp) : ViewModel() {
             val r = if (p.slug == "openrouter") {
                 app.runtime.applyDefaultModel(
                     "openrouter", model.trim(), "https://openrouter.ai/api/v1",
-                    extra = listOf("model.api_mode" to "chat_completions"),
+                    extra = listOf("model.api_mode" to "chat_completions") + OpenRouterModels.visionConfigFor(model.trim()),
                 )
             } else {
                 app.runtime.applyDefaultModel(p.slug, model.trim())

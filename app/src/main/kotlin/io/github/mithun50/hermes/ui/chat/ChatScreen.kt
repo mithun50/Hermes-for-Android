@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -51,6 +52,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -75,6 +80,17 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
     val conn by app.gateway.state.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
+    val images by vm.images.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            runCatching { loadForUpload(ctx, uri) }
+                .onSuccess { (bytes, bmp) -> vm.addImage(bytes, bmp) }
+        }
+    }
 
     LaunchedEffect(state.items.size, (state.items.lastOrNull() as? ChatItem.Assistant)?.text?.length) {
         if (state.items.isNotEmpty()) list.animateScrollToItem(state.items.lastIndex)
@@ -138,7 +154,31 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+            if (images.isNotEmpty()) {
+                Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    images.forEach { img ->
+                        Box {
+                            androidx.compose.foundation.Image(
+                                img.preview.asImageBitmap(), "Attached photo",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp))
+                                    .then(if (img.attachment == null) Modifier.alpha(0.5f) else Modifier),
+                            )
+                            if (img.attachment == null) CircularProgressIndicator(Modifier.size(20.dp).align(Alignment.Center), strokeWidth = 2.dp)
+                            Surface(
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                                modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clickable { vm.removeImage(img.id) },
+                            ) { Box(contentAlignment = Alignment.Center) { Text("✕", style = MaterialTheme.typography.labelSmall) } }
+                        }
+                    }
+                }
+            }
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    enabled = state.sessionId != null && conn == ConnectionState.Connected && images.size < 4,
+                ) { Icon(androidx.compose.material.icons.Icons.Filled.AddCircle, "Attach photo") }
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
@@ -156,11 +196,11 @@ fun ChatScreen(app: HermesApp, sessionId: String?, onBack: () -> Unit, onModelSe
                     shape = RoundedCornerShape(24.dp),
                 )
                 Spacer(Modifier.size(8.dp))
-                if (state.running && input.isBlank()) {
+                if (state.running && input.isBlank() && images.isEmpty()) {
                     FilledIconButton(onClick = vm::stop) { Icon(Icons.Default.Close, "Stop") }
                 } else {
                     FilledIconButton(
-                        enabled = input.isNotBlank() && state.sessionId != null && conn == ConnectionState.Connected,
+                        enabled = (input.isNotBlank() || images.isNotEmpty()) && state.sessionId != null && conn == ConnectionState.Connected,
                         onClick = { vm.send(input); input = "" },
                     ) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
                 }
@@ -358,3 +398,18 @@ private fun ClarifyCard(item: ChatItem.Clarify, onAnswer: (String) -> Unit) {
         }
     }
 }
+
+/** Decode a picked photo, downscale to ≤1600 px, and re-encode as JPEG for upload. */
+private suspend fun loadForUpload(ctx: android.content.Context, uri: android.net.Uri): Pair<ByteArray, android.graphics.Bitmap> =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val src = android.graphics.ImageDecoder.createSource(ctx.contentResolver, uri)
+        val bmp = android.graphics.ImageDecoder.decodeBitmap(src) { d, info, _ ->
+            val (w, h) = info.size.width to info.size.height
+            val scale = minOf(1f, 1600f / maxOf(w, h))
+            d.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+            d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+        val out = java.io.ByteArrayOutputStream()
+        bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+        out.toByteArray() to bmp
+    }

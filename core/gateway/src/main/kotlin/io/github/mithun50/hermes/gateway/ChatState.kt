@@ -68,10 +68,19 @@ data class ChatState(
  * text is authoritative. Events at or below [ChatState.lastSeq] are ignored (replay safety).
  */
 object ChatReducer {
+    private val ATTACHMENT_REF = Regex("""@(image|file):\S+""")
+
+    /** Hermes stores attachments as `@image:/root/.hermes/cache/…`; show them as a chip-like label. */
+    fun displayUserText(text: String): String {
+        var n = 0
+        val stripped = ATTACHMENT_REF.replace(text) { n++; "" }.trim()
+        return if (n == 0) text else listOf(stripped, "📎 $n attachment${if (n > 1) "s" else ""}").filter { it.isNotEmpty() }.joinToString("\n")
+    }
+
     fun fromSnapshot(s: SessionSnapshot): ChatState {
         val items = s.messages.mapIndexedNotNull { i, m ->
             when (m.role) {
-                "user" -> ChatItem.User("h$i", m.text)
+                "user" -> ChatItem.User("h$i", displayUserText(m.text))
                 "assistant" -> ChatItem.Assistant("h$i", m.text, reasoning = m.reasoning.orEmpty())
                 "tool" -> ChatItem.Tool("h$i", m.toolName ?: "tool", null, running = false, summary = m.text.take(300).ifBlank { null })
                 else -> null
