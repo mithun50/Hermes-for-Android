@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Messaging apps screen: all 24 Hermes platforms (Telegram, WhatsApp, Discord, Slack,
+  Signal, Matrix, Email, SMS, Teams…) with live state; forms generated from Hermes' own
+  schema (labels, help links, secrets); Save hot-reloads the adapter; Test; Remove settings.
 - MCP servers tab (Agent screen): list with live status and tool count, Test (lists
   tools), add HTTP (with optional bearer token) or command servers, remove; the app's own
   `phone` server is marked built-in.
@@ -50,6 +53,8 @@
 ### Verified on device (Android 15, arm64)
 - Phone tools via chat (battery, installed apps), terminal tool, approval round-trip
   (manual mode: card → Deny → command blocked), browser tool with on-phone Chromium.
+- Messaging: enabled Webhooks from the app → hot-reloaded to "connected" without a
+  restart; removed → keys deleted from .env.
 - MCP: phone server connected with 11 tools; added public DeepWiki MCP (connected, 7
   tools), then removed it.
 - Backup (343 files, 2 MB) → deleted a memory → restore brought it back; Hermes healthy.

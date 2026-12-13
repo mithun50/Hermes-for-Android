@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -88,6 +89,7 @@ fun HomeScreen(
     onPhoneTools: () -> Unit = {},
     onManage: () -> Unit = {},
     onMemory: () -> Unit = {},
+    onMessaging: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val state by app.runtime.gateway.collectAsStateWithLifecycle()
@@ -192,8 +194,8 @@ fun HomeScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(Icons.Default.Favorite, "Memory", Modifier.weight(1f), enabled = app.runtime.bootstrapper.isInstalled(), onClick = onMemory)
+                Tile(Icons.Default.Email, "Messaging", Modifier.weight(1f), enabled = phase == Phase.Running || app.usingRemote, onClick = onMessaging)
                 Tile(Icons.Default.Info, "Logs", Modifier.weight(1f), onClick = onLogs)
-                Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(24.dp))
         }

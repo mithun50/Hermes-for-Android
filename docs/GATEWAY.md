@@ -61,3 +61,10 @@ before; the legacy `session.title` / `session.delete` are refused on this socket
 (cached: status, tools — never connects), `mcp.servers.add {name, config:{url | command, args},
 bearer_token?}`, `mcp.servers.remove {name}`, `mcp.servers.test {name, refresh}` → `{ok, tools[], error,
 oauth_needed}`. All work on the token socket (legacy dispatch).
+
+## Messaging platforms (REST)
+`GET /api/messaging/platforms` → `{platforms:[{id, name, description, enabled, configured, state,
+error_message, env_vars:[{key, prompt, description, required, is_set, redacted_value, is_password,
+url, advanced}]}]}`. `PUT /api/messaging/platforms/{id} {enabled, env:{K:V}, clear_env:[K]}` →
+`{live:{applied, state, detail}}` (hot reload; `applied:false` = restart needed).
+`POST /api/messaging/platforms/{id}/test`. `api_server` is how the app reaches Hermes — hidden.

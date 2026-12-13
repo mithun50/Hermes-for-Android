@@ -393,6 +393,36 @@ class HermesGateway(
         rest("PUT", "/api/skills/toggle", buildJsonObject { put("name", name); put("enabled", enabled) })
     }
 
+    // ------------------------------------------------------------------ messaging platforms (REST)
+
+    suspend fun messagingPlatforms(): List<MessagingPlatform> {
+        val r = rest("GET", "/api/messaging/platforms", timeoutMs = 90_000) as? JsonObject ?: return emptyList()
+        return r.arr("platforms")?.mapNotNull { (it as? JsonObject)?.let(MessagingPlatform::parse) }.orEmpty()
+    }
+
+    /**
+     * Configure/enable a platform; Hermes hot-reloads its adapter. Returns a human summary of the
+     * live result (`live.applied=false` means a gateway restart is needed).
+     */
+    suspend fun saveMessagingPlatform(id: String, enabled: Boolean?, env: Map<String, String>, clear: List<String> = emptyList()): String {
+        val r = rest("PUT", "/api/messaging/platforms/${java.net.URLEncoder.encode(id, "UTF-8")}", buildJsonObject {
+            enabled?.let { put("enabled", it) }
+            putJsonObject("env") { env.forEach { (k, v) -> put(k, v) } }
+            if (clear.isNotEmpty()) put("clear_env", kotlinx.serialization.json.buildJsonArray { clear.forEach { add(JsonPrimitive(it)) } })
+        }, timeoutMs = 90_000) as? JsonObject
+        val live = r?.obj("live")
+        return when {
+            live == null -> "Saved."
+            live.bool("applied") == false -> "Saved. Restart Hermes to apply."
+            else -> "Saved — ${live.str("state") ?: "applied"}${live.str("detail")?.let { ": $it" }.orEmpty()}"
+        }
+    }
+
+    suspend fun testMessagingPlatform(id: String): String {
+        val r = rest("POST", "/api/messaging/platforms/${java.net.URLEncoder.encode(id, "UTF-8")}/test", JsonObject(emptyMap()), timeoutMs = 90_000) as? JsonObject
+        return r?.str("message") ?: r?.str("detail") ?: r?.str("state") ?: r?.toString()?.take(300) ?: "No answer"
+    }
+
     // ------------------------------------------------------------------ MCP servers
 
     /** Configured servers merged with their cached live status (status never connects). */
@@ -575,3 +605,60 @@ data class McpServer(
 )
 
 data class McpTestResult(val ok: Boolean, val tools: List<String>, val error: String?, val needsOAuth: Boolean)
+
+data class PlatformSetting(
+    val key: String,
+    val label: String,
+    val description: String,
+    val required: Boolean,
+    val isSet: Boolean,
+    val redacted: String?,
+    val value: String?,
+    val secret: Boolean,
+    val url: String?,
+    val advanced: Boolean,
+)
+
+data class MessagingPlatform(
+    val id: String,
+    val name: String,
+    val description: String,
+    val docsUrl: String?,
+    val enabled: Boolean,
+    val configured: Boolean,
+    val state: String,
+    val error: String?,
+    val settings: List<PlatformSetting>,
+) {
+    /** Hermes' own API server isn't a chat app; it's how this app talks to Hermes. */
+    val internal get() = id == "api_server" || id == "relay" || id == "msgraph_webhook"
+
+    companion object {
+        fun parse(o: JsonObject) = MessagingPlatform(
+            id = o.str("id").orEmpty(),
+            name = o.str("name") ?: o.str("id").orEmpty(),
+            description = o.str("description").orEmpty(),
+            docsUrl = o.str("docs_url"),
+            enabled = o.bool("enabled") ?: false,
+            configured = o.bool("configured") ?: false,
+            state = o.str("state") ?: "unknown",
+            error = o.str("error_message"),
+            settings = o.arr("env_vars")?.mapNotNull { e ->
+                (e as? JsonObject)?.let {
+                    PlatformSetting(
+                        key = it.str("key").orEmpty(),
+                        label = it.str("prompt") ?: it.str("key").orEmpty(),
+                        description = it.str("description").orEmpty(),
+                        required = it.bool("required") ?: false,
+                        isSet = it.bool("is_set") ?: false,
+                        redacted = it.str("redacted_value"),
+                        value = it.str("value"),
+                        secret = it.bool("is_password") ?: false,
+                        url = it.str("url"),
+                        advanced = it.bool("advanced") ?: false,
+                    )
+                }
+            }.orEmpty(),
+        )
+    }
+}

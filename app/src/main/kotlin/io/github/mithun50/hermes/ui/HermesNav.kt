@@ -41,6 +41,7 @@ sealed interface Route : NavKey {
     data object Manage : Route
     data object Memory : Route
     data object Servers : Route
+    data object Messaging : Route
 }
 
 @Composable
@@ -106,6 +107,7 @@ fun HermesNav(
                     onPhoneTools = { go(Route.PhoneTools) },
                     onManage = { go(Route.Manage) },
                     onMemory = { go(Route.Memory) },
+                    onMessaging = { go(Route.Messaging) },
                 )
             }
             entry<Route.ModelSetup> {
@@ -126,6 +128,7 @@ fun HermesNav(
             entry<Route.PhoneTools> { PhoneToolsScreen(app, onBack = ::back) }
             entry<Route.Manage> { ManageScreen(app, onBack = ::back) }
             entry<Route.Memory> { MemoryScreen(app, onBack = ::back) }
+            entry<Route.Messaging> { io.github.mithun50.hermes.ui.messaging.MessagingScreen(app, onBack = ::back) }
             entry<Route.Servers> { io.github.mithun50.hermes.servers.ServersScreen(app, onBack = ::back) }
             entry<Route.FullSetup> {
                 WizardScreen(app, "Set up Hermes", SetupSteps.full, onDone = ::back, onBack = ::back)
